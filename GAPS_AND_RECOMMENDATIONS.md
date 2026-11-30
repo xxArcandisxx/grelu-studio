@@ -1,13 +1,13 @@
 # Gaps and recommendations
 
-Audit date: 2026-11-23 UTC. Read-only source/resource/evidence inspection; **testing has not started**. Recommendations below are future work, not code changes, downloads or fixture generation performed here.
+Audit date: 2026-11-28 UTC. Read-only source/resource/evidence inspection; **testing has not started**. Recommendations below are future work, not code changes, downloads or fixture generation performed here.
 
 ## Summary
 
 | Measure | Finding |
 |---|---|
-| Website features | **30 groups: 22 tool workflows +8 supporting capabilities.** [Inventory/counting](CODEBASE_FEATURE_INVENTORY.md). Batch/shuffle prediction and regression/binary evaluation are subfeatures, not duplicate counts. |
-| Fully implemented | **27**, within their explicitly bounded local scope; not a claim of complete browser or scientific validation. |
+| Website features | **29 active groups: 21 tool workflows +8 supporting capabilities.** [Inventory/counting](CODEBASE_FEATURE_INVENTORY.md). Standalone `/predict` is retired; regression/binary evaluation are subfeatures, not duplicate groups. |
+| Fully implemented | **26**, within their explicitly bounded local scope; not a claim of complete browser or scientific validation. |
 | Partially implemented | **3:** F05 supplied multi-allelic scoring lacks full combination generation/epistasis; F22 catalog-wide model compatibility is partial; F28 activation/recovery has no production email transport. |
 | Not tested | **1 group** lacks retained behavioral execution evidence: F30 interactive responsive/navigation behavior. **9 groups lack a completed historical browser flow:** F16, F22–24, F26–30. All30 need current-browser freshness checks; pretrained F20 and revised F25 exports are additionally partial. |
 | Historical browser run | **36 completed scenarios**, zero recorded failures among completed cases, interrupted old suite including retired BED. Current manifest43 cases; eight lack a completed old result. |

@@ -1,6 +1,6 @@
 # Existing test coverage — evidence audit
 
-Audit date: 2026-11-23 UTC. **No tests or browser actions were performed during preparation.** Historical test results below are not new passes. Source implementation and completed result artifacts were inspected separately.
+Audit date: 2026-11-28 UTC. **No tests or browser actions were performed during preparation.** Historical test results below are not new passes. Source implementation and completed result artifacts were inspected separately.
 
 ## Evidence standard
 
@@ -49,11 +49,11 @@ No exact historical browser-version/source-hash/fixture-hash attestation is reta
 
 ## Every feature: backend and browser classification
 
-`Historical PASS` below refers only to named November 17 scenarios. **Current full manual/browser verification is outstanding for all 30 groups.** `No browser result` is not negated by backend evidence. See [source inventory](CODEBASE_FEATURE_INVENTORY.md) for feature definitions and functions.
+`Historical PASS` below refers only to named November 17 scenarios. **Current full manual/browser verification is outstanding for all 29 active groups.** `No browser result` is not negated by backend evidence. See [source inventory](CODEBASE_FEATURE_INVENTORY.md) for feature definitions and functions.
 
 | ID / feature | Backend status / evidence scope | Real-browser status | Overall preparation classification |
 |---|---|---|---|
-| F01 Prediction/batch/shuffles | G4 raw tested, G5 processing partly verified, G6 persistence; R real predictions | Historical PASS D/H + shuffles | **Partially verified** current workflow; positive-shuffle independent statistics limited. |
+| F01 Retired standalone prediction | G4 raw, G5 processing, G6 persistence and historical browser artifacts exist, but current source removes `/predict` from routes/navigation/examples | Historical evidence only | **Not a current website feature; do not retest unless intentionally restored.** |
 | F02 SNV comparison | G4 first/middle/last API, G5 arithmetic, G6 save/download | Historical PASS D/H | **Backend verified** bounded SNVs; current singleton plot/UI pending. |
 | F03 Allele-specific | G4–6 effect mapping/RC/storage | Historical PASS D/H | **Backend verified** supplied pairs; biological allele mechanism not established. |
 | F04 Prioritization | G4–6 deltas/ranks/storage | Historical PASS D/H | **Backend verified** supplied SNVs. |

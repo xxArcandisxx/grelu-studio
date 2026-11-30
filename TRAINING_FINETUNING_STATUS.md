@@ -1,6 +1,6 @@
 # Training and fine-tuning status
 
-Audit date: 2026-11-23 UTC. Source and historical artifacts only; no training, inference, model deserialization, or tensor inspection was executed. Feature IDs refer to [the inventory](CODEBASE_FEATURE_INVENTORY.md).
+Audit date: 2026-11-28 UTC. Source and historical artifacts only; no training, inference, model deserialization, or tensor inspection was executed. Feature IDs refer to [the inventory](CODEBASE_FEATURE_INVENTORY.md).
 
 ## Verdict
 
@@ -17,7 +17,7 @@ Audit date: 2026-11-23 UTC. Source and historical artifacts only; no training, i
 | Layer freezing/unfreezing | **Not implemented in website.** All module parameters enter optimizer; existing `requires_grad=False` flags are not explicitly reversed | No controls or branches in `train` or [training form](templates/lab.html). Upstream library capability does not imply website support. |
 | Checkpoint registration | `train` saves `model.pt`, then [model_registry.py](model_registry.py) `save_registration`; key `local-<12 job-id chars>`, SHA, length, label, Torch version | Saved [registry](test-results/gm12878-fresh-pass/state/lab/models.json). Both scratch/fine-tune provenance use origin `training`, which is not a biological target label. |
 | Reload | [core/models.py](core/models.py) `load_model`, `studio_trained` branch: recursive base-model reconstruction, state dict restore, eval | Historical reloaded predictions in browser and Flask artifacts. Not an arbitrary uploaded checkpoint UI. |
-| Predict using trained model | `/predict` resolves registered key and executes normal prediction workflow | [Browser training-prediction export](test-results/whole-website/downloads/training-prediction-051-grelu-analysis.json), [fine-tune prediction export](test-results/whole-website/downloads/fine-tuning-local-prediction-053-grelu-analysis.json); real-reference result JSONs include subsequent prediction. |
+| Predict using trained model | The current `/predict` page is retired; registered models remain selectable by active supported model workflows such as variant comparison, QC/inspector metadata, and other analysis pages | Historical `/predict` exports remain useful only as legacy evidence; current source explicitly returns 404 for `/predict`. |
 | Training checkpoint download | GET `/jobs/<id>/checkpoint`, fixed `jobs/<id>/model.pt`, completed owned jobs only | Real artifacts in [fresh-pass](test-results/gm12878-fresh-pass/); Gate 6 attachment fixture is a controlled literal file, **not trained weights**. |
 | Resume/cancel/durable queue | **Not implemented** | Daemon thread, no optimizer resume, cancellation or checkpointed job continuation. Dead-PID status detection is not recovery. |
 

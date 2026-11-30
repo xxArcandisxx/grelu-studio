@@ -170,7 +170,7 @@ class AdvancedTests(unittest.TestCase):
     def test_trained_length_mismatch_has_actionable_guidance(self):
         from studio_web import MODELS, PROVENANCE
         with patch.dict(MODELS, {'human': {'source': 'demo', 'seq_len': 2114, 'n_tasks': 1}}), patch.dict(PROVENANCE, {'human': {'model_id': 'Test trained-length model'}}):
-            response = self.client.post('/predict', data={'model': 'human', 'fasta': example_sequence(200)})
+            response = self.client.post('/allele-specific', data={'model': 'human', 'fasta': example_sequence(200)})
             self.assertEqual(response.status_code, 400)
             self.assertIn('2,114 bases', response.text)
             self.assertIn('Load example', response.text)

@@ -3,7 +3,7 @@
 {% block content %}
 
 {% if variant_help %}{% include 'variant_nav.html' %}{% endif %}
-<div class="intro"><h1>{{ title }}</h1>{% if variant_help %}<p>{{ variant_help }} Use full-length windows from the selected model assembly.</p>{% else %}<p>{{ {"predict": "Explore predicted regulatory signal across single sequences or a FASTA batch.", "qc": "Check sequence composition and model compatibility before you run.", "models": "Understand the model behind your next discovery."}.get(mode, "") }}</p>{% endif %}</div>
+<div class="intro"><h1>{{ title }}</h1>{% if variant_help %}<p>{{ variant_help }} Use full-length windows from the selected model assembly.</p>{% else %}<p>{{ {"qc": "Check sequence composition and model compatibility before you run.", "models": "Understand the model behind your next discovery."}.get(mode, "") }}</p>{% endif %}</div>
 <div class="layout"><aside class="panel"><h2>Inputs</h2>
 <form method="post" enctype="multipart/form-data">
 {% include 'model_select.html' %}
@@ -12,7 +12,6 @@
 <div class="field"><label for="fasta">DNA or FASTA</label></div><textarea id="fasta" name="fasta" placeholder="Paste DNA or up to 12 FASTA records">{{ fasta }}</textarea>
 <div class="field"><label for="file">Or upload FASTA</label><input id="file" name="file" type="file" accept=".fa,.fasta,.fna,.txt"></div>
 {% endif %}
-{% if mode == 'predict' %}<div class="field"><label for="shuffle">Compare with five shuffled inputs</label><input type="checkbox" id="shuffle" name="shuffle"{% if shuffle %} checked{% endif %}></div>{% endif %}
 <div class="actions"><button>Run analysis</button></div>
 {% if error %}<p id="status" role="alert">{{ error }}</p>{% endif %}
 </form></aside>

@@ -9,7 +9,7 @@ from core.model_lengths import required_length
 from variant_views import MODES, comparisons, validate_pairs
 
 workbench = Blueprint("workbench", __name__)
-TITLES = {"predict": "Sequence prediction", "qc": "Sequence quality control", "models": "Model inspector"}
+TITLES = {"qc": "Sequence quality control", "models": "Model inspector"}
 TITLES.update({key: details[0] for key, details in MODES.items()})
 
 

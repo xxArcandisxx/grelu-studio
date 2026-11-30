@@ -69,7 +69,7 @@ def _metadata(payload,created):
         raw_tensor_policy='Stored result snapshot, not a raw inference-tensor/checkpoint archive.',
         retention='Inputs and replay form are retained locally until explicit record deletion; checkpoints and job files are separate.')
 
-REPEAT_PATHS = {'/variants', '/predict', '/qc', '/models', '/allele-specific', '/prioritize',
+REPEAT_PATHS = {'/variants', '/qc', '/models', '/allele-specific', '/prioritize',
     '/multi-allelic', '/saturation', '/design', '/batch-variants', '/mutagenesis', '/attribution',
     '/motifs', '/training', '/fine-tuning', '/pwm-scan', '/motif-simulation', '/model-comparison',
     '/research/benchmark', '/research/tracks', '/research/dataset'}

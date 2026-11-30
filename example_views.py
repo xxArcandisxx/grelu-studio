@@ -10,7 +10,7 @@ from flask import Blueprint, abort, jsonify, make_response, request, send_file
 
 examples = Blueprint('examples', __name__)
 ROOT = Path(__file__).resolve().parent
-WORKFLOWS = {'variants','predict','qc','models','allele-specific','prioritize','multi-allelic',
+WORKFLOWS = {'variants','qc','models','allele-specific','prioritize','multi-allelic',
     'design','batch-variants','mutagenesis','attribution','training','fine-tuning','motifs',
     'pwm-scan','motif-simulation','model-comparison','benchmark','tracks','dataset','saturation','model-zoo'}
 

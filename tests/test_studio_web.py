@@ -31,13 +31,20 @@ class StudioTests(unittest.TestCase):
         return re.search(r'href="(/account/activate\?token=[^"&]+)', response.text).group(1)
 
     def test_routes_and_navigation(self):
-        for path in ('/', '/predict', '/qc', '/models', '/allele-specific', '/prioritize', '/multi-allelic',
+        for path in ('/', '/qc', '/models', '/allele-specific', '/prioritize', '/multi-allelic',
                      '/saturation', '/research/benchmark', '/research/tracks',
                      '/account/login', '/account/register', '/account/activate', '/account/forgot', '/account/reset'):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
                 self.assertIn('Skip to content', response.text)
+
+    def test_sequence_prediction_removed(self):
+        for method in (self.client.get, self.client.post):
+            self.assertEqual(method('/predict').status_code, 404)
+        self.assertEqual(self.client.get('/api/examples/predict').status_code, 404)
+        for path in ('/', '/qc', '/experiments'):
+            self.assertNotIn('href="/predict"', self.client.get(path).text)
 
     def test_bed_validation_is_future_scope(self):
         self.assertEqual(self.client.get('/research/bed').status_code, 404)
@@ -91,7 +98,7 @@ class StudioTests(unittest.TestCase):
                 response = self.client.post('/research/' + mode, data={'example': '1'})
                 self.assertEqual(response.status_code, 200)
                 self.assertIn('run-record', response.text)
-        for mode in ('predict', 'models', 'allele-specific', 'prioritize', 'multi-allelic'):
+        for mode in ('models', 'allele-specific', 'prioritize', 'multi-allelic'):
             with self.subTest(mode=mode):
                 response = self.client.post('/' + mode, data={'example': '1', 'model': 'demo'})
                 self.assertEqual(response.status_code, 200)

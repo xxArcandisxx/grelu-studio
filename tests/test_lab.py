@@ -46,7 +46,7 @@ class LabTests(unittest.TestCase):
         downloaded = self.client.get('/jobs/'+trained['id']+'/checkpoint')
         self.assertEqual(downloaded.status_code,200)
         downloaded.close()
-        prediction = self.client.post('/predict',data={'model':key,'example':'1'})
+        prediction = self.client.post('/allele-specific',data={'model':key,'example':'1'})
         self.assertEqual(prediction.status_code,200)
         fine = self.complete(self.post('/fine-tuning',example='1',model=key,epochs='1',learning_rate='.0001',target='0'))
         self.assertNotEqual(fine['result']['model_key'],key)

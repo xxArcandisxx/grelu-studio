@@ -92,11 +92,11 @@ class ExampleLoadingTests(unittest.TestCase):
         with patch.dict(MODELS,{'fixture-human':{'source':'demo','seq_len':2114,'n_tasks':1}}), \
              patch.dict(PROVENANCE,{'fixture-human':{'model_id':'Fixture model'}}):
             for selection,length in [('demo',200),('fixture-human',2114)]:
-                for workflow in ('predict','qc','allele-specific','prioritize','multi-allelic'):
+                for workflow in ('qc','allele-specific','prioritize','multi-allelic'):
                     data=self.example(workflow,model=selection)
                     rows=parse_batch(data['fields']['fasta'],parse_sequence)
                     self.assertTrue(all(len(row['sequence'])==length for row in rows))
-                    if workflow not in ('predict','qc'):validate_pairs(workflow,rows)
+                    if workflow != 'qc':validate_pairs(workflow,rows)
                 pair=self.example('variants',model=selection)['fields']
                 ref=parse_sequence(pair['reference'],'reference');alt=parse_sequence(pair['alternate'],'alternate')
                 self.assertEqual(len(ref),length)
@@ -128,7 +128,7 @@ class ExampleLoadingTests(unittest.TestCase):
 
     def test_invalid_model_and_lengths_return_actionable_errors(self):
         for workflow,query in [('training',{'length':'999999'}),('training',{'length':'no'}),
-                               ('predict',{'model':'not-installed'}),('model-zoo',{'repo':'unknown/model'})]:
+                               ('qc',{'model':'not-installed'}),('model-zoo',{'repo':'unknown/model'})]:
             self.assertEqual(self.client.get('/api/examples/'+workflow,query_string=query).status_code,400)
         self.assertEqual(self.client.get('/api/examples/unknown').status_code,404)
 

@@ -208,7 +208,7 @@ def compare():
     outcome["selected_model"] = selection
     outcome["model"]["catalog_selection"] = selection in ZOO_MODELS
     from experiment_store import save_experiment
-    outcome["saved_run_id"] = save_experiment("Predicted regulatory effects", "variants", outcome, "/variants",
+    outcome["saved_run_id"] = save_experiment("Predicted Regulatory Effects", "variants", outcome, "/variants",
         {"model": selection, "reference": ref, "alternate": alt})
     response = jsonify(outcome)
     response.headers["Cache-Control"] = "no-store"

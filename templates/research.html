@@ -2,9 +2,7 @@
 {% block title %}{{ title }}{% endblock %}
 {% block head %}{% if mode == 'dataset' %}<link rel="stylesheet" href="{{ url_for('static', filename='dataset-overview.css') }}">{% endif %}{% endblock %}
 {% block content %}
-{% include 'research_nav.html' %}
-
-<div class="intro"><h1>{{ title }}</h1><p>{{ description }}</p></div>
+<div class="intro"><h1>{{ title }}</h1><p>{{ {'benchmark':'Check how closely predictions match actual results.','tracks':'Compare different data tracks and find patterns between them.','dataset':'Explore DNA datasets, sequence lengths, and base composition.'}[mode] }}</p></div>
 <div class="layout{% if mode == 'dataset' %} dataset-layout{% endif %}"><aside class="panel{% if mode == 'dataset' %} dataset-input-panel{% endif %}"><h2>Inputs</h2>
 <form method="post" enctype="multipart/form-data">
 {% if mode == 'dataset' %}

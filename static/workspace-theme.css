@@ -180,12 +180,12 @@ button:disabled { transform: none; }
 .quiet:hover { background: #edf4e3; box-shadow: none; }
 .actions { gap: 10px; margin-top: 25px; }
 button.compact { min-height: 29px; padding: 5px 9px; font-size: 10px; }
-.example-controls { gap: 8px; padding: 13px 0; margin: 15px 0 0; border-top: 1px dashed #dae4cf; border-bottom: 1px dashed #dae4cf; }
+.example-controls { gap: 8px; padding: 13px 0; margin: 15px 0 0; }
 .example-controls button { font-size: 11px; min-height: 35px; padding: 8px 10px; border-color: #d5e2c7; background: #f0f5e7; box-shadow: none; }
 .example-controls button:first-child { background: #e8f0d9; border-color: #ceddb7; color: #36582e; }
 .example-controls button:hover { background: #ddebc7; }
 .example-status { margin-top: 9px; margin-bottom: 12px; }
-.workflow-steps { gap: 26px; border-radius: 12px; background: #edf2e5; padding: 13px 18px; font-size: 11px; color: #5f7355; margin-bottom: 24px; }
+.workflow-steps { display: none !important; }
 .workflow-steps > span { display: inline-flex; align-items: center; gap: 9px; }
 .workflow-steps b { display: inline-grid; place-items: center; margin: 0; width: 25px; height: 25px; border: 1px solid #d1dfbd; border-radius: 50%; background: #f9fbf3; color: #52703d; font-size: 9px; }
 

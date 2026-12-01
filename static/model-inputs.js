@@ -6,15 +6,18 @@
   const isQc = document.body.dataset.workflow === 'qc';
   const areas = [...form.querySelectorAll('textarea')];
   const help = document.getElementById('model-help');
-  let feedback = document.getElementById('input-validation');
-  if (!feedback && areas.length) {
-    feedback = document.createElement('p');
-    feedback.id = 'input-validation';
-    feedback.className = 'input-validation';
-    feedback.setAttribute('role', 'status');
-    feedback.setAttribute('aria-live', 'polite');
-    (form.querySelector('.actions') || form.lastElementChild).before(feedback);
-  }
+  const feedbacks = areas.map((area, index) => {
+    let feedback = index === 0 ? document.getElementById('input-validation') : null;
+    if (!feedback) {
+      feedback = document.createElement('p');
+      feedback.id = `input-validation-${area.id || index}`;
+      feedback.className = 'input-validation';
+      feedback.setAttribute('role', 'status');
+      feedback.setAttribute('aria-live', 'polite');
+    }
+    area.after(feedback);
+    return feedback;
+  });
   function records(text) {
     const lines = text.replace(/\r\n?/g, '\n').split('\n').map(line => line.replace(/^[ \t\v\f]+|[ \t\v\f]+$/g, '')).filter(Boolean);
     if (!lines.length) return [];
@@ -33,7 +36,11 @@
       const message = option?.dataset.lengthError || 'Required input length is unknown. Verified compatibility is unavailable.';
       help.textContent = message;
       areas.forEach(area => area.setCustomValidity(message));
-      if (feedback) { feedback.textContent = message; feedback.classList.add('has-error'); feedback.classList.remove('has-warning'); }
+      feedbacks.forEach(feedback => {
+        feedback.textContent = message;
+        feedback.classList.add('has-error');
+        feedback.classList.remove('has-warning');
+      });
       return;
     }
     help.textContent = form.id === 'compare' && model.value === 'demo'
@@ -41,14 +48,18 @@
       : isQc
         ? `${option.dataset.label} · checks compatibility against ${expected.toLocaleString()} bases per record. QC accepts other lengths.`
         : `${option.dataset.label} · requires ${expected.toLocaleString()} bases per record.`;
-    const notices = [];
-    let invalid = false;
-    let warning = false;
-    for (const area of areas) {
+    areas.forEach((area, index) => {
+      const notices = [];
+      let invalid = false;
+      let warning = false;
       area.setCustomValidity('');
-      if (area.dataset.sequenceInput === 'csv') continue;
+      if (area.dataset.sequenceInput === 'csv') return;
       const parsed = records(area.value);
-      if (!parsed.length) continue;
+      if (!parsed.length) {
+        feedbacks[index].textContent = '';
+        feedbacks[index].classList.remove('has-error', 'has-warning');
+        return;
+      }
       const allowShort = form.id === 'compare' && model.value === 'demo';
       const mismatches = parsed.filter(row => allowShort ? row.sequence.length > expected : row.sequence.length !== expected);
       const invalidBases = parsed.some(row => !/^[ACGTN]+$/i.test(row.sequence));
@@ -76,11 +87,10 @@
         if (!isQc) area.setCustomValidity(message);
       } else notices.push(`${summary} · ${isQc ? 'Length matches selected model' : 'Input length matches'}.`);
     }
-    if (feedback) {
-      feedback.textContent = notices.join(' ');
-      feedback.classList.toggle('has-error', invalid);
-      feedback.classList.toggle('has-warning', warning && !invalid);
-    }
+      feedbacks[index].textContent = notices.join(' ');
+      feedbacks[index].classList.toggle('has-error', invalid);
+      feedbacks[index].classList.toggle('has-warning', warning && !invalid);
+    });
   }
   model.addEventListener('change', update);
   areas.forEach(area => area.addEventListener('input', update));
@@ -102,7 +112,7 @@
         loaded.textContent = `Loaded ${file.name} into the editor. You can edit it before running.`;
       } catch (error) {
         upload.value = '';
-        if (feedback) { feedback.textContent = error.message; feedback.classList.add('has-error'); feedback.classList.remove('has-warning'); }
+        if (feedbacks[0]) { feedbacks[0].textContent = error.message; feedbacks[0].classList.add('has-error'); feedbacks[0].classList.remove('has-warning'); }
       }
     });
   }

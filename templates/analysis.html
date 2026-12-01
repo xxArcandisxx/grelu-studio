@@ -2,8 +2,8 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 
-{% if variant_help %}{% include 'variant_nav.html' %}{% endif %}
-<div class="intro"><h1>{{ title }}</h1>{% if variant_help %}<p>{{ variant_help }} Use full-length windows from the selected model assembly.</p>{% else %}<p>{{ {"qc": "Check sequence composition and model compatibility before you run.", "models": "Understand the model behind your next discovery."}.get(mode, "") }}</p>{% endif %}</div>
+{% if mode == 'variants' %}{% include 'variant_nav.html' %}{% endif %}
+<div class="intro"><h1>{{ title }}</h1><p>{{ {'allele-specific':'Compare how two versions of DNA might behave differently.','prioritize':'Rank DNA changes by how strongly they might affect biological activity.','multi-allelic':'Explore the effects of individual and combined DNA changes.','qc':'Check DNA sequences for length, quality, and unknown bases.','models':'View a model\'s details, settings, and training information.'}.get(mode, '') }}</p></div>
 <div class="layout"><aside class="panel"><h2>Inputs</h2>
 <form method="post" enctype="multipart/form-data">
 {% include 'model_select.html' %}
@@ -16,7 +16,7 @@
 {% if error %}<p id="status" role="alert">{{ error }}</p>{% endif %}
 </form></aside>
 <section class="panel results"><h2>Results</h2>
-{% if result %}<p class="model-help">Model prediction scores use the native model scale. Units and probability interpretation are not established; score changes are not proven biological effects.</p>
+{% if result %}
 {% include "saved_run_link.html" %}
 <p class="notice">{% if selected in choices.zoo %}Selected {{ selected }} · {% endif %}{{ 'Checked against' if mode == 'qc' else 'Model used' }} {{ result.actual_model }}</p>
 {% if mode == 'prioritize' %}<p>Ranked by absolute predicted score change within each output track.</p>{% endif %}

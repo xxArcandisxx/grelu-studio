@@ -12,6 +12,7 @@ from threading import RLock
 from flask import current_app
 
 registry_lock = RLock()
+_STATE_KEY = '__disabled_models__'
 
 
 def lab_root():
@@ -23,7 +24,9 @@ def lab_root():
 def registrations():
     path = lab_root() / 'models.json'
     with registry_lock:
-        return json.loads(path.read_text()) if path.exists() else {}
+        entries = json.loads(path.read_text()) if path.exists() else {}
+        entries.pop(_STATE_KEY, None)
+        return entries
 
 
 def _write_json(path, entries):
@@ -38,16 +41,20 @@ def _write_json(path, entries):
             temporary.unlink()
 
 
-def _write_registrations(entries):
-    _write_json(lab_root() / 'models.json', entries)
+def _write_registrations(entries, disabled=None):
+    state = dict(entries)
+    state[_STATE_KEY] = sorted(disabled_models() if disabled is None else disabled)
+    _write_json(lab_root() / 'models.json', state)
 
 
 def disabled_models():
-    path = lab_root() / 'disabled-models.json'
     with registry_lock:
-        if not path.exists():
-            return set()
-        values = json.loads(path.read_text())
+        path = lab_root() / 'models.json'
+        registry = json.loads(path.read_text()) if path.exists() else {}
+        legacy = lab_root() / 'disabled-models.json'
+        values = registry.get(_STATE_KEY)
+        if values is None:
+            values = json.loads(legacy.read_text()) if legacy.exists() else []
         if not isinstance(values, list) or any(key not in ('demo', 'human') for key in values):
             raise ValueError('Invalid disabled model state.')
         return set(values)
@@ -62,7 +69,24 @@ def set_builtin_available(key, available, configured):
             disabled.discard(key)
         else:
             disabled.add(key)
-        _write_json(lab_root() / 'disabled-models.json', sorted(disabled))
+        _write_registrations(registrations(), disabled)
+
+
+def remove_all_models(configured):
+    """Remove registrations and disable configured built-ins in one atomic write.
+
+    Registrations committed after this operation, including from running jobs,
+    remain available. Checkpoints and experiment records are never touched.
+    """
+    with _registry_mutation():
+        entries = registrations()
+        disabled = disabled_models()
+        builtin = {'demo', 'human'} & set(configured)
+        count = len(entries) + len(builtin - disabled)
+        if not count:
+            raise ValueError('No active models are available to remove.')
+        _write_registrations({}, disabled | builtin)
+        return count
 
 
 @contextmanager
@@ -91,6 +115,8 @@ def validate_display_name(name, entries=None, reserved_names=(), exclude_key=Non
 
 
 def save_registration(key, spec, label, origin, *, display_name=None, reserved_names=()):
+    if key == _STATE_KEY:
+        raise ValueError('Invalid model ID.')
     from importlib.metadata import version
     with Path(spec['path']).open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()

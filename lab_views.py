@@ -10,7 +10,7 @@ from flask import Blueprint, abort, current_app, jsonify, redirect, render_templ
 from advanced_views import example_sequence, integer
 from lab_compute import motif_analysis, train, training_example, training_rows
 from lab_jobs import JobStateError, job_path, owner, read_job, submit_job, update_job
-from model_registry import disabled_models, registrations, remove_registration, rename_registration, save_registration, set_builtin_available, sync_models, validate_display_name
+from model_registry import disabled_models, registrations, remove_all_models, remove_registration, rename_registration, save_registration, set_builtin_available, sync_models, validate_display_name
 from core.model_lengths import required_length
 
 lab = Blueprint('lab', __name__)
@@ -76,7 +76,17 @@ def page(mode):
         check_csrf()
         try:
             if mode == 'model-zoo':
-                if request.form.get('action') == 'remove':
+                if request.form.get('action') == 'remove-all':
+                    if request.form.get('confirm') != 'REMOVE ALL':
+                        raise ValueError('Type REMOVE ALL to confirm.')
+                    try:
+                        count = remove_all_models(MODELS)
+                    except OSError:
+                        current_app.logger.exception('Could not remove workspace models')
+                        raise ValueError('Could not save model removal. No removal was confirmed.')
+                    sync_models()
+                    success = f'{count} model(s) removed from the workspace.'
+                elif request.form.get('action') == 'remove':
                     if request.form.get('confirm') != 'yes':
                         raise ValueError('Confirm the model removal first.')
                     key = request.form.get('key','')

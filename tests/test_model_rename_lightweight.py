@@ -70,7 +70,7 @@ class ModelRenameTests(unittest.TestCase):
         for key in configured:
             model_registry.set_builtin_available(key, False, configured)
         self.assertEqual(model_registry.disabled_models(), {'demo', 'human'})
-        self.assertEqual(json.loads((self.root / 'disabled-models.json').read_text()), ['demo', 'human'])
+        self.assertEqual(json.loads((self.root / 'models.json').read_text())['__disabled_models__'], ['demo', 'human'])
         self.assertEqual(checkpoint.read_bytes(), b'checkpoint fixture')
         for key in configured:
             model_registry.set_builtin_available(key, True, configured)
@@ -88,6 +88,26 @@ class ModelRenameTests(unittest.TestCase):
             self.assertTrue(checkpoint.exists())
             model_registry.save_registration('local-reinstalled', spec, 'Catalog model', 'catalog')
         self.assertEqual(model_registry.registrations()['local-reinstalled']['spec'], spec)
+
+    def test_bulk_atomic_failure_and_later_registration(self):
+        checkpoint = self.root / 'fixture.ckpt'
+        checkpoint.write_bytes(b'checkpoint')
+        (self.root / 'disabled-models.json').write_text('["human"]')
+        before = (self.root / 'models.json').read_bytes()
+        with patch.object(model_registry, '_write_json', side_effect=OSError('disk error')):
+            with self.assertRaises(OSError):
+                model_registry.remove_all_models({'demo': {}, 'human': {}})
+        self.assertEqual((self.root / 'models.json').read_bytes(), before)
+        self.assertEqual(model_registry.disabled_models(), {'human'})
+        self.assertEqual(model_registry.remove_all_models({'demo': {}, 'human': {}}), 4)
+        self.assertEqual(model_registry.registrations(), {})
+        self.assertEqual(model_registry.disabled_models(), {'demo', 'human'})
+        self.assertEqual(checkpoint.read_bytes(), b'checkpoint')
+        self.assertEqual(self.history.read_bytes(), b'unchanged historical snapshot')
+        with patch('importlib.metadata.version', return_value='fixture'):
+            model_registry.save_registration('local-later', {'source': 'checkpoint', 'path': str(checkpoint)}, 'Later job', 'catalog')
+        self.assertIn('local-later', model_registry.registrations())
+        self.assertEqual(model_registry.disabled_models(), {'demo', 'human'})
 
     def test_shared_model_choices_uses_display_name_without_changing_provenance(self):
         model_registry.rename_registration('local-old', 'Renamed')
@@ -138,7 +158,8 @@ class ModelRenameTests(unittest.TestCase):
                      'sync_models': model_registry.sync_models, 'registrations': model_registry.registrations,
                      'rename_registration': model_registry.rename_registration, 'render_template': render, 'csv': csv,
                      'disabled_models': model_registry.disabled_models, 'remove_registration': model_registry.remove_registration,
-                     'set_builtin_available': model_registry.set_builtin_available}
+                     'set_builtin_available': model_registry.set_builtin_available,
+                     'remove_all_models': model_registry.remove_all_models}
         exec(compile(ast.Module(body=functions, type_ignores=[]), str(source), 'exec'), namespace)
         with patch.dict(sys.modules, {'studio_web': studio, 'workbench': workbench}):
             def submit(key, name, token='valid'):
@@ -184,6 +205,23 @@ class ModelRenameTests(unittest.TestCase):
             request.form = {'action': 'restore', 'key': 'demo', 'csrf_token': 'valid'}
             self.assertEqual(namespace['page']('model-zoo')[1], 200)
             self.assertIn('demo', choices()['local'])
+            self.assertEqual(self.history.read_bytes(), b'unchanged historical snapshot')
+            model_registry._write_registrations(self.entries)
+            request.form = {'action': 'remove-all', 'confirm': 'wrong', 'csrf_token': 'valid'}
+            self.assertEqual(namespace['page']('model-zoo')[1], 400)
+            self.assertEqual(len(model_registry.registrations()), 3)
+            request.form = {'action': 'remove-all', 'confirm': 'REMOVE ALL', 'csrf_token': 'invalid'}
+            with self.assertRaises(BadRequest):
+                namespace['page']('model-zoo')
+            request.form['csrf_token'] = 'valid'
+            body, status = namespace['page']('model-zoo')
+            self.assertEqual(status, 200)
+            self.assertIn('4 model(s) removed', body)
+            self.assertEqual(model_registry.registrations(), {})
+            self.assertEqual(model_registry.disabled_models(), {'demo', 'human'})
+            self.assertEqual(choices()['local'], {})
+            self.assertIn('disabled>Remove All Models', body)
+            self.assertIn('Genentech/example-model', choices()['zoo'])
             self.assertEqual(self.history.read_bytes(), b'unchanged historical snapshot')
 
 

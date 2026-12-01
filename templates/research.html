@@ -3,17 +3,19 @@
 {% block head %}{% if mode == 'dataset' %}<link rel="stylesheet" href="{{ url_for('static', filename='dataset-overview.css') }}">{% endif %}{% endblock %}
 {% block content %}
 <div class="intro"><h1>{{ title }}</h1><p>{{ {'benchmark':'Check how closely predictions match actual results.','tracks':'Compare different data tracks and find patterns between them.','dataset':'Explore DNA datasets, sequence lengths, and base composition.'}[mode] }}</p></div>
-<div class="layout{% if mode == 'dataset' %} dataset-layout{% endif %}"><aside class="panel{% if mode == 'dataset' %} dataset-input-panel{% endif %}"><h2>Inputs</h2>
+<div class="layout{% if mode == 'dataset' %} dataset-layout{% endif %}{% if mode == 'dataset' and result %} result-stack-layout{% endif %}"><aside class="panel{% if mode == 'dataset' %} dataset-input-panel{% endif %}"><h2>Inputs</h2>
 <form method="post" enctype="multipart/form-data">
 {% if mode == 'dataset' %}
 <div class="dataset-input-grid">
 <div class="dataset-source">
 <label for="kind">Input format</label><select id="kind" name="kind"><option value="fasta"{% if kind == 'fasta' %} selected{% endif %}>FASTA or plain DNA</option><option value="csv"{% if kind == 'csv' %} selected{% endif %}>Labeled CSV · sequence,label</option></select>
 {% include 'example_controls.html' %}
+</div>
+<div class="dataset-editor"><label for="text">Dataset</label><textarea id="text" name="text" spellcheck="false" rows="7" placeholder="Paste FASTA, DNA, or sequence,label CSV" required>{{ sample }}</textarea></div>
+<div class="dataset-source">
 <div class="field"><label for="file">Or upload a file</label></div><input id="file" name="file" type="file" accept=".fa,.fasta,.fna,.csv,.txt">
 <p class="model-help">Up to 5,000 sequences and 200,000 total bases. Numeric CSV labels must be finite. No model is loaded.</p>
 </div>
-<div class="dataset-editor"><label for="text">Dataset</label><textarea id="text" name="text" spellcheck="false" rows="7" placeholder="Paste FASTA, DNA, or sequence,label CSV">{{ sample }}</textarea></div>
 </div>
 {% else %}
 {% if mode == 'benchmark' %}
@@ -23,7 +25,7 @@
 {% endif %}
 {% include 'example_controls.html' %}
 <div class="field"><label for="text">CSV data</label></div>
-<textarea id="text" name="text" spellcheck="false">{{ sample }}</textarea>
+<textarea id="text" name="text" spellcheck="false" required>{{ sample }}</textarea>
 <div class="field"><label for="file">Or upload a file</label><input id="file" name="file" type="file" accept=".csv,.txt"></div>
 {% endif %}
 <div class="actions"><button type="submit">Run analysis</button></div>

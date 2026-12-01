@@ -2,14 +2,13 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <div class="intro"><h1>{{ title }}</h1><p>{{ {'batch-variants':'Analyze and compare multiple DNA changes at once.','design':'Design DNA sequences to achieve a desired biological effect.','attribution':'Find which DNA bases matter most for a predicted result.','mutagenesis':'See how changing individual DNA bases affects predicted activity.'}[mode] }}</p></div>
-<div class="layout advanced-layout">
+<div class="layout advanced-layout{% if mode == 'attribution' and result %} result-stack-layout{% endif %}">
 <aside class="panel"><h2>Configure analysis</h2>
 <form method="post" enctype="multipart/form-data" id="advanced-form">
 {% include 'model_select.html' %}
 {% include 'example_controls.html' %}
 <div class="field"><label for="text">{{ 'Variant table (CSV)' if mode == 'batch-variants' else 'Seed sequence (DNA or FASTA)' if mode == 'design' else 'Reference sequence (DNA or FASTA)' }}</label></div>
-<textarea id="text" name="text" spellcheck="false" rows="7" data-sequence-input="{{ 'csv' if mode == 'batch-variants' else 'single' }}" placeholder="{{ 'variant_id,sequence,pos,ref,alt' if mode == 'batch-variants' else 'Paste one full-length sequence or FASTA record' }}">{{ values.text }}</textarea>
-<p id="input-validation" class="input-validation" role="status" aria-live="polite"></p>
+<textarea id="text" name="text" spellcheck="false" rows="7" data-sequence-input="{{ 'csv' if mode == 'batch-variants' else 'single' }}" placeholder="{{ 'variant_id,sequence,pos,ref,alt' if mode == 'batch-variants' else 'Paste one full-length sequence or FASTA record' }}" required>{{ values.text }}</textarea>
 <div class="field"><label for="file">Or upload {{ 'CSV' if mode == 'batch-variants' else 'FASTA' }}</label><input type="file" id="file" name="file" accept="{{ '.csv,.txt' if mode == 'batch-variants' else '.fa,.fasta,.fna,.txt' }}"></div>
 {% if mode == 'batch-variants' %}
 <p class="model-help">Required columns: <code>variant_id, sequence, pos, ref, alt</code>. Positions are 1-based within each full-length reference sequence. Up to 24 rows; single-base substitutions only.</p>

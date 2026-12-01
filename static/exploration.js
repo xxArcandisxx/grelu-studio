@@ -1,4 +1,71 @@
 (() => {
+  const matrixEditor = document.querySelector('[data-matrix-input="pwm"]');
+  if (matrixEditor) {
+    const matrixError = text => {
+      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(line => line.trim())
+        .filter(line => line && !line.startsWith('#'));
+      if (!lines.length) return 'Paste or upload a JASPAR matrix or MEME motif file.';
+      const names = [];
+      const number = token => /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token) ? Number(token) : NaN;
+      if (lines[0].startsWith('>')) {
+        let rows = {};
+        const finish = () => {
+          if (Object.keys(rows).length !== 4) return false;
+          const values = ['A', 'C', 'G', 'T'].map(base => rows[base]);
+          const width = values[0].length;
+          return width >= 3 && width <= 50 && values.every(row => row.length === width && row.every(value => Number.isFinite(value) && value >= 0 && value <= 1e12)) &&
+            values[0].every((_, index) => values.some(row => row[index] > 0));
+        };
+        for (const line of lines) {
+          if (line.startsWith('>')) {
+            if (names.length && !finish()) return 'Each JASPAR motif needs four valid A/C/G/T rows of equal length (3–50 positions), with a nonzero value in every column.';
+            const name = line.slice(1).trim();
+            if (!name) return 'Give each motif a nonempty header.';
+            names.push(name); rows = {};
+          } else {
+            const match = line.match(/^([ACGT])\s*\[?\s*([\d.eE+\-\s]+?)\s*\]?$/);
+            if (!match || rows[match[1]]) return 'Use JASPAR rows such as A [ 1 2 3 ], with no duplicate nucleotide rows.';
+            rows[match[1]] = match[2].trim().split(/\s+/).map(number);
+          }
+        }
+        if (!finish()) return 'Each JASPAR motif needs four valid A/C/G/T rows of equal length (3–50 positions), with a nonzero value in every column.';
+      } else {
+        if (!lines[0].startsWith('MEME version')) return 'Use a labeled JASPAR PFM or a MEME minimal motif file.';
+        const alphabet = lines.find(line => line.startsWith('ALPHABET') && line.includes('='));
+        if (alphabet && alphabet.split('=')[1].replace(/ /g, '') !== 'ACGT') return 'MEME matrices must use the DNA alphabet ACGT in that order.';
+        let name = null;
+        for (let i = 0; i < lines.length; i++) {
+          if (lines[i].startsWith('MOTIF ')) name = lines[i].slice(6).trim();
+          else if (lines[i].startsWith('letter-probability matrix:')) {
+            const width = lines[i].match(/\bw\s*=\s*(\d+)/);
+            const length = lines[i].match(/\balength\s*=\s*(\d+)/);
+            const size = Number(width?.[1]);
+            if (!name || !width || !length || Number(length[1]) !== 4 || size < 3 || size > 50 || i + size >= lines.length) return 'Each MEME motif needs a name, alength=4, and 3–50 matrix rows.';
+            for (let j = 1; j <= size; j++) {
+              const values = lines[i + j].split(/\s+/).map(number);
+              if (values.length !== 4 || values.some(value => !Number.isFinite(value) || value < 0) || Math.abs(values.reduce((a, b) => a + b, 0) - 1) > .002) return 'MEME probability rows need four nonnegative A/C/G/T values summing to one.';
+            }
+            names.push(name); name = null; i += size;
+          }
+        }
+        if (name !== null || !names.length) return 'The MEME file contains a missing or incomplete probability matrix.';
+      }
+      if (names.length > 32) return 'Use at most 32 matrices per CPU run.';
+      if (new Set(names).size !== names.length) return 'Give every motif a unique name.';
+      return '';
+    };
+    const validateMatrix = () => {
+      const error = matrixError(matrixEditor.value);
+      matrixEditor.setCustomValidity(error);
+      window.greluSetFieldMessages?.(matrixEditor, error ? [error] : []);
+    };
+    matrixEditor.addEventListener('input', validateMatrix);
+    matrixEditor.form.addEventListener('submit', event => {
+      validateMatrix();
+      if (!matrixEditor.checkValidity()) event.preventDefault();
+    });
+    if (matrixEditor.value.trim()) validateMatrix();
+  }
   for (const input of document.querySelectorAll('[data-load-target]')) {
     input.addEventListener('change', async () => {
       const file = input.files[0];
@@ -12,10 +79,10 @@
         editor.value = text.replace(/^\uFEFF/, '');
         input.value = '';
         editor.dispatchEvent(new Event('input', { bubbles: true }));
-        document.getElementById('file-status').textContent = `Loaded ${file.name} into the editor.`;
+        window.greluSetFieldMessages?.(input, [`Loaded ${file.name} into the editor.`], 'info');
       } catch (error) {
         input.value = '';
-        document.getElementById('file-status').textContent = error.message;
+        window.greluSetFieldMessages?.(input, [error.message], 'error');
       }
     });
   }

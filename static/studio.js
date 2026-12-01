@@ -32,7 +32,7 @@ for (const name of ["reference", "alternate"]) {
       element(name).value = await file.text();
       element(name).dispatchEvent(new Event("input", { bubbles: true }));
     } catch (error) {
-      element("status").textContent = error.message;
+      window.greluSetFieldMessages?.(event.target, [error.message], 'error');
     }
   });
 }

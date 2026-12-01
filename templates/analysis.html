@@ -4,12 +4,12 @@
 
 {% if mode == 'variants' %}{% include 'variant_nav.html' %}{% endif %}
 <div class="intro"><h1>{{ title }}</h1><p>{{ {'allele-specific':'Compare how two versions of DNA might behave differently.','prioritize':'Rank DNA changes by how strongly they might affect biological activity.','multi-allelic':'Explore the effects of individual and combined DNA changes.','qc':'Check DNA sequences for length, quality, and unknown bases.','models':'View a model\'s details, settings, and training information.'}.get(mode, '') }}</p></div>
-<div class="layout"><aside class="panel"><h2>Inputs</h2>
+<div class="layout{% if mode == 'allele-specific' and result %} allele-specific-layout{% endif %}{% if mode in ('prioritize', 'multi-allelic') and result %} result-stack-layout{% endif %}"><aside class="panel"><h2>Inputs</h2>
 <form method="post" enctype="multipart/form-data">
 {% include 'model_select.html' %}
 {% include 'example_controls.html' %}
 {% if mode != 'models' %}
-<div class="field"><label for="fasta">DNA or FASTA</label></div><textarea id="fasta" name="fasta" placeholder="Paste DNA or up to 12 FASTA records">{{ fasta }}</textarea>
+<div class="field"><label for="fasta">DNA or FASTA</label></div><textarea id="fasta" name="fasta" placeholder="Paste DNA or up to 12 FASTA records" required>{{ fasta }}</textarea>
 <div class="field"><label for="file">Or upload FASTA</label><input id="file" name="file" type="file" accept=".fa,.fasta,.fna,.txt"></div>
 {% endif %}
 <div class="actions"><button>Run analysis</button></div>
@@ -21,7 +21,7 @@
 <p class="notice">{% if selected in choices.zoo %}Selected {{ selected }} · {% endif %}{{ 'Checked against' if mode == 'qc' else 'Model used' }} {{ result.actual_model }}</p>
 {% if mode == 'prioritize' %}<p>Ranked by absolute predicted score change within each output track.</p>{% endif %}
 {% if columns %}
-<div style="overflow-x:auto"><table cellpadding="8"><thead><tr>{% for heading in columns %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
+<div class="{% if mode == 'allele-specific' %}allele-specific-table{% else %}analysis-table-scroll{% endif %}"><table cellpadding="8"><thead><tr>{% for heading in columns %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
 <tbody>{% for row in rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
 {% endif %}
 {% if result.evidence or result.warnings %}<details><summary>Prediction diagnostics and model notes</summary><ul>{% for item in result.evidence %}<li>{{ item.name }} — {{ item.message }}</li>{% endfor %}{% for message in result.warnings %}<li>{{ message }}</li>{% endfor %}</ul></details>{% endif %}

@@ -10,7 +10,7 @@ from flask import Blueprint, abort, current_app, jsonify, redirect, render_templ
 from advanced_views import example_sequence, integer
 from lab_compute import motif_analysis, train, training_example, training_rows
 from lab_jobs import JobStateError, job_path, owner, read_job, submit_job, update_job
-from model_registry import registrations, remove_registration, rename_registration, save_registration, sync_models, validate_display_name
+from model_registry import disabled_models, registrations, remove_registration, rename_registration, save_registration, set_builtin_available, sync_models, validate_display_name
 from core.model_lengths import required_length
 
 lab = Blueprint('lab', __name__)
@@ -63,7 +63,7 @@ def install_model(job_id, repo, revision=None, offline=False, filename="model.ck
 @lab.route('/motifs', methods=['GET','POST'], defaults={'mode':'motifs'})
 @lab.route('/model-zoo', methods=['GET','POST'], defaults={'mode':'model-zoo'})
 def page(mode):
-    from studio_web import MODELS, ZOO_MODELS, model_choices, parse_sequence, resolve_model
+    from studio_web import MODELS, PROVENANCE, ZOO_MODELS, model_choices, parse_sequence, resolve_model
     from workbench import parse_batch
     sync_models()
     titles = {'training':'Model Training','fine-tuning':'Fine-tuning','motifs':'Motif Discovery','model-zoo':'Model Zoo'}
@@ -77,8 +77,23 @@ def page(mode):
         try:
             if mode == 'model-zoo':
                 if request.form.get('action') == 'remove':
-                    remove_registration(request.form.get('key',''))
+                    if request.form.get('confirm') != 'yes':
+                        raise ValueError('Confirm the model removal first.')
+                    key = request.form.get('key','')
+                    if key in ('demo', 'human'):
+                        if key in disabled_models():
+                            raise ValueError('This model is already unavailable.')
+                        set_builtin_available(key, False, MODELS)
+                    else:
+                        remove_registration(key)
                     sync_models()
+                    success = 'Model removed from the workspace.'
+                elif request.form.get('action') == 'restore':
+                    key = request.form.get('key','')
+                    if key not in disabled_models():
+                        raise ValueError('This model is not disabled.')
+                    set_builtin_available(key, True, MODELS)
+                    success = 'Model restored to the workspace.'
                 elif request.form.get('action') == 'rename':
                     key = request.form.get('key', '')
                     labels = model_choices()['local']
@@ -158,7 +173,8 @@ def page(mode):
         except (ValueError,UnicodeError,csv.Error) as exc:
             error,status = (None if model_name_error else str(exc)),400
     return render_template('lab.html',mode=mode,title=titles[mode],values=values,result=result,error=error,
-        choices=model_choices(),selected=values['model'],catalog=ZOO_MODELS,installed=registrations(),success=success,model_name_error=model_name_error),status
+        choices=model_choices(),selected=values['model'],catalog=ZOO_MODELS,installed=registrations(),success=success,model_name_error=model_name_error,
+        disabled_builtin={key: ('Compact CNN · 200 bp' if key == 'demo' else PROVENANCE[key]['model_id']) for key in disabled_models() if key in MODELS and key in ('demo', 'human')}),status
 
 
 def owned_job(job_id):

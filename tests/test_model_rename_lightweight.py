@@ -63,13 +63,39 @@ class ModelRenameTests(unittest.TestCase):
             model_registry.rename_registration('local-other', 'new name')
         self.assertEqual(model_registry.registrations()['local-old']['display_name'], 'NEW NAME')
 
+    def test_builtin_and_external_disable_restore_persist_without_touching_files(self):
+        checkpoint = self.root / 'external.ckpt'
+        checkpoint.write_bytes(b'checkpoint fixture')
+        configured = {'demo': {}, 'human': {'path': str(checkpoint)}}
+        for key in configured:
+            model_registry.set_builtin_available(key, False, configured)
+        self.assertEqual(model_registry.disabled_models(), {'demo', 'human'})
+        self.assertEqual(json.loads((self.root / 'disabled-models.json').read_text()), ['demo', 'human'])
+        self.assertEqual(checkpoint.read_bytes(), b'checkpoint fixture')
+        for key in configured:
+            model_registry.set_builtin_available(key, True, configured)
+        self.assertEqual(model_registry.disabled_models(), set())
+        with self.assertRaises(ValueError):
+            model_registry.set_builtin_available('unknown', True, configured)
+
+    def test_pretrained_removal_retains_checkpoint_and_can_register_again(self):
+        checkpoint = self.root / 'pretrained.ckpt'
+        checkpoint.write_bytes(b'fixture')
+        spec = {'source': 'checkpoint', 'path': str(checkpoint)}
+        with patch('importlib.metadata.version', return_value='fixture'):
+            model_registry.save_registration('local-pretrained', spec, 'Catalog model', 'catalog')
+            model_registry.remove_registration('local-pretrained')
+            self.assertTrue(checkpoint.exists())
+            model_registry.save_registration('local-reinstalled', spec, 'Catalog model', 'catalog')
+        self.assertEqual(model_registry.registrations()['local-reinstalled']['spec'], spec)
+
     def test_shared_model_choices_uses_display_name_without_changing_provenance(self):
         model_registry.rename_registration('local-old', 'Renamed')
         source = Path(__file__).resolve().parents[1] / 'studio_web.py'
         function = next(node for node in ast.parse(source.read_text()).body
                         if isinstance(node, ast.FunctionDef) and node.name == 'model_choices')
         function.body = [node for node in function.body if not isinstance(node, ast.ImportFrom)]
-        namespace = {'sync_models': lambda: None, 'registrations': model_registry.registrations,
+        namespace = {'sync_models': lambda: None, 'registrations': model_registry.registrations, 'disabled_models': model_registry.disabled_models,
                      'MODELS': {'demo': {}, 'local-old': {}},
                      'PROVENANCE': {'demo': {'model_id': 'demo'}, 'local-old': {'model_id': 'Original model'}},
                      'ZOO_MODELS': (), 'contract_for_spec': lambda spec: {'seq_len': 200},
@@ -81,15 +107,15 @@ class ModelRenameTests(unittest.TestCase):
 
     def test_model_zoo_post_and_render_flow(self):
         root = Path(__file__).resolve().parents[1]
-        models = {'demo': {'source': 'demo'}}
-        provenance = {'demo': {'model_id': 'demo'}}
+        models = {'demo': {'source': 'demo'}, 'human': {'source': 'checkpoint', 'path': '/external/model.ckpt'}}
+        provenance = {'demo': {'model_id': 'demo'}, 'human': {'model_id': 'External'}}
         studio = types.ModuleType('studio_web')
-        studio.MODELS, studio.PROVENANCE, studio.ZOO_MODELS = models, provenance, ()
+        studio.MODELS, studio.PROVENANCE, studio.ZOO_MODELS = models, provenance, ('Genentech/example-model',)
         studio.parse_sequence = studio.resolve_model = lambda *args: None
         choices_source = root / 'studio_web.py'
         choice_function = next(node for node in ast.parse(choices_source.read_text()).body
                                if isinstance(node, ast.FunctionDef) and node.name == 'model_choices')
-        choices_namespace = {'MODELS': models, 'PROVENANCE': provenance, 'ZOO_MODELS': (),
+        choices_namespace = {'MODELS': models, 'PROVENANCE': provenance, 'ZOO_MODELS': studio.ZOO_MODELS,
                              'contract_for_spec': lambda spec: {'seq_len': 200}, 'ModelLengthError': ValueError}
         exec(compile(ast.Module(body=[choice_function], type_ignores=[]), str(choices_source), 'exec'), choices_namespace)
         choices = studio.model_choices = choices_namespace['model_choices']
@@ -110,7 +136,9 @@ class ModelRenameTests(unittest.TestCase):
             function.decorator_list = []
         namespace = {'request': request, 'session': {'csrf_token': 'valid'}, 'secrets': secrets, 'abort': abort,
                      'sync_models': model_registry.sync_models, 'registrations': model_registry.registrations,
-                     'rename_registration': model_registry.rename_registration, 'render_template': render, 'csv': csv}
+                     'rename_registration': model_registry.rename_registration, 'render_template': render, 'csv': csv,
+                     'disabled_models': model_registry.disabled_models, 'remove_registration': model_registry.remove_registration,
+                     'set_builtin_available': model_registry.set_builtin_available}
         exec(compile(ast.Module(body=functions, type_ignores=[]), str(source), 'exec'), namespace)
         with patch.dict(sys.modules, {'studio_web': studio, 'workbench': workbench}):
             def submit(key, name, token='valid'):
@@ -137,6 +165,26 @@ class ModelRenameTests(unittest.TestCase):
             with self.assertRaises(BadRequest):
                 submit('local-old', 'Not saved', token='invalid')
             self.assertEqual(model_registry.registrations()['local-old']['display_name'], 'Updated')
+            def remove(key, confirm='yes'):
+                request.form = {'action': 'remove', 'key': key, 'confirm': confirm, 'csrf_token': 'valid'}
+                return namespace['page']('model-zoo')
+            self.assertEqual(remove('local-old', '')[1], 400)
+            self.assertIn('local-old', model_registry.registrations())
+            for key in ('local-old', 'local-other', 'local-pretrained', 'human', 'demo'):
+                body, status = remove(key)
+                self.assertEqual(status, 200)
+                self.assertNotIn(key, choices()['local'])
+            self.assertEqual(choices()['local'], {})
+            self.assertIn('Genentech/example-model', choices()['zoo'])
+            self.assertEqual(model_registry.disabled_models(), {'demo', 'human'})
+            empty_selector = env.get_template('model_select.html').render(choices=choices(), selected='demo')
+            self.assertIn('Choose an available model', empty_selector)
+            self.assertIn('Restore', body)
+            self.assertEqual(remove('missing')[1], 400)
+            request.form = {'action': 'restore', 'key': 'demo', 'csrf_token': 'valid'}
+            self.assertEqual(namespace['page']('model-zoo')[1], 200)
+            self.assertIn('demo', choices()['local'])
+            self.assertEqual(self.history.read_bytes(), b'unchanged historical snapshot')
 
 
 if __name__ == '__main__':

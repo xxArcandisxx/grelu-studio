@@ -86,19 +86,21 @@ ZOO_MODELS = (
 
 
 def resolve_model(selection):
-    from model_registry import sync_models
+    from model_registry import disabled_models, sync_models
     sync_models()
     # Catalog names are references, never aliases for a different model.
-    return selection if isinstance(selection, str) and selection in MODELS else None
+    return selection if isinstance(selection, str) and selection in MODELS and selection not in disabled_models() else None
 
 
 def model_choices():
-    from model_registry import registrations, sync_models
+    from model_registry import disabled_models, registrations, sync_models
     sync_models()
     registered = registrations()
-    active = "human" if "human" in MODELS else "demo"
+    disabled = disabled_models()
+    available = {key: spec for key, spec in MODELS.items() if key not in disabled}
+    active = "human" if "human" in available else next(iter(available), None)
     lengths, length_errors = {}, {}
-    for key, spec in MODELS.items():
+    for key, spec in available.items():
         try:
             contract = contract_for_spec(spec)
             lengths[key] = contract['seq_len']
@@ -107,11 +109,11 @@ def model_choices():
             length_errors[key] = str(exc)
     return {
         "local": {key: "Compact CNN · 200 bp" if key == "demo"
-                  else registered.get(key, {}).get("display_name") or info["model_id"] for key, info in PROVENANCE.items()},
+                  else registered.get(key, {}).get("display_name") or info["model_id"] for key, info in PROVENANCE.items() if key in available},
         "zoo": ZOO_MODELS,
         "lengths": lengths, "length_errors": length_errors,
-        "actual_label": PROVENANCE[active]["model_id"] if active != "demo" else "Compact CNN",
-        "actual_length": lengths[active],
+        "actual_label": PROVENANCE[active]["model_id"] if active and active != "demo" else "Compact CNN" if active else None,
+        "actual_length": lengths.get(active),
     }
 
 

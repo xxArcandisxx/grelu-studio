@@ -35,11 +35,23 @@ class TrainingNameTests(unittest.TestCase):
             self.assertLess(html.index('id="model-name"'), html.index(following))
             self.assertIn('Choose a name for your trained model.', html)
 
+    def test_history_keeps_missing_model_selected(self):
+        env = Environment(loader=ChoiceLoader([DictLoader({'base.html': '{% block content %}{% endblock %}',
+                                                          'report_content.html': 'Saved results'}),
+                                               FileSystemLoader(ROOT / 'templates')]))
+        html = env.get_template('experiment.html').render(
+            saved={'title': 'Past run', 'id': 'old', 'metadata': {}, 'path': '/training',
+                   'form': {'model': 'deleted-model'}},
+            choices={'local': {'demo': 'Demo'}}, can_repeat=True, csrf_token='token')
+        self.assertIn('Saved results', html)
+        self.assertIn('<option value="deleted-model" selected>deleted-model · no longer installed</option>', html)
+
     def test_submission_validation_and_name_passed_to_job(self):
         request = types.SimpleNamespace(method='POST', path='/training', files={}, form={})
         queued = []
         studio = types.ModuleType('studio_web')
         studio.MODELS = {'demo': {'source': 'demo'}}
+        studio.PROVENANCE = {'demo': {'model_id': 'demo'}}
         studio.ZOO_MODELS = ()
         studio.model_choices = lambda: {'local': {'demo': 'Compact CNN · 200 bp'}}
         studio.parse_sequence = lambda *args: None
@@ -55,7 +67,7 @@ class TrainingNameTests(unittest.TestCase):
         namespace = {'request': request, 'sync_models': lambda: None, 'check_csrf': lambda: None,
                      'validate_display_name': model_registry.validate_display_name, 'integer': lambda value, *args: int(value),
                      'training_rows': lambda *args: [('ACGT', 1)], 'submit_job': submit_job,
-                     'render_template': lambda name, **context: context, 'registrations': model_registry.registrations,
+                     'render_template': lambda name, **context: context, 'registrations': model_registry.registrations, 'disabled_models': model_registry.disabled_models,
                      'redirect': lambda url: url, 'url_for': lambda *args, **kwargs: '/jobs/job-id',
                      'csv': csv, 'math': __import__('math'), 'required_length': lambda spec: 200,
                      'train': lambda *args, **kwargs: kwargs['model_name']}

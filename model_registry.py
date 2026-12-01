@@ -26,8 +26,7 @@ def registrations():
         return json.loads(path.read_text()) if path.exists() else {}
 
 
-def _write_registrations(entries):
-    path = lab_root() / 'models.json'
+def _write_json(path, entries):
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent, prefix='.models-', suffix='.tmp', delete=False) as stream:
@@ -37,6 +36,33 @@ def _write_registrations(entries):
     finally:
         if temporary is not None and temporary.exists():
             temporary.unlink()
+
+
+def _write_registrations(entries):
+    _write_json(lab_root() / 'models.json', entries)
+
+
+def disabled_models():
+    path = lab_root() / 'disabled-models.json'
+    with registry_lock:
+        if not path.exists():
+            return set()
+        values = json.loads(path.read_text())
+        if not isinstance(values, list) or any(key not in ('demo', 'human') for key in values):
+            raise ValueError('Invalid disabled model state.')
+        return set(values)
+
+
+def set_builtin_available(key, available, configured):
+    if key not in ('demo', 'human') or key not in configured:
+        raise ValueError('Choose a configured built-in or external model.')
+    with _registry_mutation():
+        disabled = disabled_models()
+        if available:
+            disabled.discard(key)
+        else:
+            disabled.add(key)
+        _write_json(lab_root() / 'disabled-models.json', sorted(disabled))
 
 
 @contextmanager
@@ -101,8 +127,7 @@ def remove_registration(key):
         if key not in entries:
             raise ValueError('Choose a workspace-managed model.')
         del entries[key]
-        path = lab_root() / 'models.json'
-        path.write_text(json.dumps(entries))
+        _write_registrations(entries)
 
 
 def remove_job_registration(job_id):

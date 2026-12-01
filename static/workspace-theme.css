@@ -132,6 +132,19 @@ body[data-workflow="experiments"] .intro::before { content: "YOUR RESEARCH / EXP
 
 /* Surface hierarchy, generous controls, and readable scientific detail. */
 .layout { grid-template-columns: minmax(320px, .9fr) minmax(0, 1.25fr); gap: 24px; }
+.layout.allele-specific-layout { grid-template-columns: minmax(0, 1fr); }
+.layout.result-stack-layout { grid-template-columns: minmax(0, 1fr); }
+.allele-specific-layout > aside.panel,
+.allele-specific-layout > section.results,
+.result-stack-layout > aside.panel,
+.result-stack-layout > section.results { width: 100%; min-width: 0; }
+.allele-specific-table { width: 100%; overflow-x: visible; }
+.allele-specific-table table { width: 100%; }
+.analysis-table-scroll { overflow-x: auto; }
+.result-stack-layout .analysis-table-scroll,
+.result-stack-layout .table-scroll { overflow-x: visible; }
+.result-stack-layout .analysis-table-scroll table,
+.result-stack-layout .table-scroll table { width: 100%; }
 .panel { padding: 25px; border-radius: 17px; border-color: #dce5d8; background: #fffffc; box-shadow: var(--shadow); }
 .layout > aside.panel { border-top: 3px solid #a2be7b; background: linear-gradient(160deg, #fffffc, #fcfdf8); }
 h2 { font-size: 15px; font-weight: 650; letter-spacing: -.3px; }
@@ -180,12 +193,12 @@ button:disabled { transform: none; }
 .quiet:hover { background: #edf4e3; box-shadow: none; }
 .actions { gap: 10px; margin-top: 25px; }
 button.compact { min-height: 29px; padding: 5px 9px; font-size: 10px; }
-.example-controls { gap: 8px; padding: 13px 0; margin: 15px 0 0; border-top: 1px dashed #dae4cf; border-bottom: 1px dashed #dae4cf; }
+.example-controls { gap: 8px; padding: 13px 0; margin: 15px 0 0; }
 .example-controls button { font-size: 11px; min-height: 35px; padding: 8px 10px; border-color: #d5e2c7; background: #f0f5e7; box-shadow: none; }
 .example-controls button:first-child { background: #e8f0d9; border-color: #ceddb7; color: #36582e; }
 .example-controls button:hover { background: #ddebc7; }
 .example-status { margin-top: 9px; margin-bottom: 12px; }
-.workflow-steps { gap: 26px; border-radius: 12px; background: #edf2e5; padding: 13px 18px; font-size: 11px; color: #5f7355; margin-bottom: 24px; }
+.workflow-steps { display: none !important; }
 .workflow-steps > span { display: inline-flex; align-items: center; gap: 9px; }
 .workflow-steps b { display: inline-grid; place-items: center; margin: 0; width: 25px; height: 25px; border: 1px solid #d1dfbd; border-radius: 50%; background: #f9fbf3; color: #52703d; font-size: 9px; }
 
@@ -214,6 +227,11 @@ tbody tr:hover { background: #f1f6e7; }
 #context { font-size: 11px; }
 ul { font-size: 11px; }
 .input-validation, .form-error, .input-validation.has-error { font-size: 12px; border-radius: 9px; }
+.field-validation { margin: 6px 0 12px; color: #6a7d61; font-size: 10px; line-height: 1.6; }
+.field-validation.is-error { color: #945133; }
+.field-validation.is-warning { color: #8a6b2f; }
+.field-validation.is-info { color: #4a7848; }
+.field-validation-message + .field-validation-message { margin-top: 3px; }
 #status, #scan-status { font-size: 12px; }
 .sequence-output { border: 1px solid #e0e7d6; border-radius: 10px; background: #f4f7eb; padding: 16px; }
 details { border-radius: 10px; border-color: #dfe7d5; background: #fbfcf7; padding: 13px; }
@@ -295,6 +313,9 @@ code { font-size: 11px; }
   .auth-story p { max-width: 80%; }
 }
 @media (max-width: 760px) {
+  .allele-specific-table,
+  .result-stack-layout .analysis-table-scroll,
+  .result-stack-layout .table-scroll { overflow-x: auto; }
   .sidebar { width: 260px; transform: translateX(-100%); transition: transform .2s; box-shadow: 12px 0 40px #0f2a2526; }
   .navigation-open .sidebar { transform: translateX(0); }
   .navigation-open { overflow: hidden; }

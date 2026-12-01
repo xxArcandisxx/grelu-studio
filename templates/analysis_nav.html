@@ -1,15 +1,32 @@
 {% macro nav_link(key, icon, label) -%}
-<a href="/{{ key }}"{% if key == mode|default('') or (key == 'variants' and (variant_help|default(false) or mode|default('') == 'saturation')) %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">{{ icon }}</span>{{ label }}<span class="nav-arrow">↗</span></a>
+<a href="/{{ key }}"{% if key == mode|default('') %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">{{ icon }}</span>{{ label }}<span class="nav-arrow">↗</span></a>
+{%- endmacro %}
+{% macro research_link(key, icon, label) -%}
+<a href="/research/{{ key }}"{% if mode|default('') == key %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">{{ icon }}</span>{{ label }}<span class="nav-arrow">↗</span></a>
 {%- endmacro %}
 <nav class="primary" aria-label="Analysis workflows">
-{% for key,icon,label in [('variants','⌘','Variant effects'),('qc','✓','Sequence QC')] %}{{ nav_link(key,icon,label) }}{% endfor %}
-<details class="nav-group"{% if mode|default('') in ('design','attribution','mutagenesis','motifs','pwm-scan','motif-simulation') %} open{% endif %}><summary><span aria-hidden="true">⌬</span> Interpretation &amp; design</summary>
-{% for key,icon,label in [('design','✧','Sequence design'),('attribution','⌁','Gradient attribution'),('mutagenesis','▦','Sequence mutagenesis'),('motifs','⌬','Motif discovery'),('pwm-scan','▥','PWM motif scanning'),('motif-simulation','⇄','Motif simulations')] %}{{ nav_link(key,icon,label) }}{% endfor %}
+<details class="nav-group"{% if mode|default('') in ('variants','allele-specific','prioritize','multi-allelic','batch-variants','qc','saturation') %} open{% endif %}>
+<summary><span aria-hidden="true">⌘</span> DNA Analysis</summary>
+{% for key,icon,label in [('variants','⌘','Predicted Regulatory Effects'),('allele-specific','◈','Allele-Specific Regulation'),('prioritize','↗','Variant Prioritization'),('multi-allelic','⊕','Multi-Allelic & Combinatorial'),('batch-variants','▦','Batch Variant Analysis'),('qc','✓','Sequence QC'),('saturation','▥','Saturation Mutagenesis')] %}{{ nav_link(key,icon,label) }}{% endfor %}
 </details>
-<details class="nav-group"{% if mode|default('') in ('models','model-zoo','model-comparison','training','fine-tuning') %} open{% endif %}><summary><span aria-hidden="true">▣</span> Models &amp; training</summary>
-{% for key,icon,label in [('models','▧','Model inspector'),('model-comparison','◫','Model comparison'),('training','◈','Model training'),('fine-tuning','↗','Fine-tuning'),('model-zoo','▣','Model Zoo')] %}{{ nav_link(key,icon,label) }}{% endfor %}
+<details class="nav-group"{% if mode|default('') in ('motifs','pwm-scan','motif-simulation','design','attribution','mutagenesis') %} open{% endif %}>
+<summary><span aria-hidden="true">⌬</span> Motifs &amp; Sequence Design</summary>
+{% for key,icon,label in [('motifs','⌬','Motif Discovery'),('pwm-scan','▥','PWM Motif Scanning'),('motif-simulation','⇄','Motif Simulations'),('design','✧','Sequence Design'),('attribution','⌁','Gradient Attribution'),('mutagenesis','▦','Sequence Mutagenesis')] %}{{ nav_link(key,icon,label) }}{% endfor %}
 </details>
-{{ nav_link('experiments','◷','Experiment history') }}
-<span class="nav-label">RESEARCH</span>
-{% for key,icon,label in [('dataset','▤','Dataset overview'),('benchmark','◷','Benchmark evaluation'),('tracks','▥','Track analysis')] %}<a href="/research/{{ key }}"{% if mode|default('') == key %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">{{ icon }}</span>{{ label }}<span class="nav-arrow">↗</span></a>{% endfor %}
+<details class="nav-group"{% if mode|default('') in ('training','fine-tuning','model-zoo') %} open{% endif %}>
+<summary><span aria-hidden="true">▣</span> Model Development</summary>
+{% for key,icon,label in [('training','◈','Model Training'),('fine-tuning','↗','Fine-tuning'),('model-zoo','▣','Model Zoo')] %}{{ nav_link(key,icon,label) }}{% endfor %}
+</details>
+<details class="nav-group"{% if mode|default('') in ('benchmark','model-comparison','models','tracks','dataset') %} open{% endif %}>
+<summary><span aria-hidden="true">◫</span> Validation &amp; Evaluation</summary>
+{{ research_link('benchmark','◷','Benchmark Evaluation') }}
+{{ nav_link('model-comparison','◫','Model Comparison') }}
+{{ nav_link('models','▧','Model Inspector') }}
+{{ research_link('tracks','▥','Track Analysis') }}
+{{ research_link('dataset','▤','Dataset Overview') }}
+</details>
+<details class="nav-group"{% if mode|default('') == 'experiments' %} open{% endif %}>
+<summary><span aria-hidden="true">◷</span> Workspace</summary>
+{{ nav_link('experiments','◷','Experiment History') }}
+</details>
 </nav>

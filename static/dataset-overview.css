@@ -1,8 +1,9 @@
 body[data-workflow="dataset"] .intro::before { content: "RESEARCH / DATASET EXPLORATION"; }
 body[data-workflow="dataset"] main { max-width: none; }
-.layout.dataset-layout { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.layout.dataset-layout { grid-template-columns: minmax(320px, .9fr) minmax(0, 1.25fr); gap: 22px; }
+.layout.dataset-layout.result-stack-layout { grid-template-columns: minmax(0, 1fr); }
 .dataset-layout > .panel { width: 100%; min-width: 0; }
-.dataset-input-grid { display: grid; grid-template-columns: minmax(230px, .8fr) minmax(0, 1.4fr); gap: 28px; align-items: start; }
+.dataset-input-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .dataset-source, .dataset-editor { min-width: 0; }
 .dataset-source .example-controls { margin-top: 15px; padding: 11px 0; }
 .dataset-source .field { margin-top: 15px; margin-bottom: 8px; }
@@ -43,8 +44,10 @@ body[data-workflow="dataset"] main { max-width: none; }
 .dataset-records thead th { position: sticky; top: 0; z-index: 1; }
 @media (max-width: 1000px) {
   .dataset-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .dataset-input-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .dataset-editor textarea { min-height: 140px; }
+}
+@media (max-width: 850px) {
+  .layout.dataset-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 620px) {
   .dataset-metrics, .dataset-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='studio.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='workspace-theme.css') }}">
 <script defer src="/static/workspace.js"></script>
-<script defer src="{{ url_for('static', filename='model-inputs.js') }}"></script>
+<script defer src="{{ url_for('static', filename='field-validation.js') }}"></script>
+<script defer src="{{ url_for('static', filename='model-inputs.js', v='4') }}"></script>
 <script defer src="{{ url_for('static', filename='examples.js') }}"></script>
 {% block head %}{% endblock %}
 </head>
@@ -18,7 +19,6 @@
 <aside class="sidebar" id="navigation">
 <button class="navigation-close" type="button" aria-label="Close navigation">×</button>
 <a class="brand" href="/" aria-label="gReLU Studio home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M12 7c0 12 16 14 16 26M28 7c0 12-16 14-16 26M13 11h14M16 17h8M16 23h8M13 29h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><div>gReLU<span class="brand-sub">STUDIO</span></div></a>
-<p class="nav-label">WORKSPACE</p>
 {% include 'analysis_nav.html' %}
 <div class="sidebar-bottom"><div class="lab-note"><span class="eyebrow">BUILT FOR DISCOVERY</span><p>From sequence to insight.</p><small>Explore regulatory biology with gReLU.</small></div><a class="account-nav" href="/account">{{ user_avatar(current_user) }}<div>{{ current_user.name if current_user else 'Guest researcher' }}<small>{{ 'Manage your account' if current_user else 'Create your research account' }}</small></div><span>↗</span></a></div>
 </aside>

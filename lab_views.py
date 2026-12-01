@@ -66,7 +66,7 @@ def page(mode):
     from studio_web import MODELS, ZOO_MODELS, model_choices, parse_sequence, resolve_model
     from workbench import parse_batch
     sync_models()
-    titles = {'training':'Model training','fine-tuning':'Fine-tuning','motifs':'Motif scanning & discovery','model-zoo':'Model Zoo'}
+    titles = {'training':'Model Training','fine-tuning':'Fine-tuning','motifs':'Motif Discovery','model-zoo':'Model Zoo'}
     values = {key:request.form.get(key, default) for key,default in {
         'text':'','patterns':'Motif_A:TATAAA\nMotif_B:GATA','k':'6','length':'200',
         'epochs':'5','learning_rate':'0.001','target':'0','model':'demo'}.items()}

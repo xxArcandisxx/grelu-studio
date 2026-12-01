@@ -2,8 +2,7 @@
 {% block title %}Saturation Mutagenesis{% endblock %}
 {% block content %}
 
-{% include 'variant_nav.html' %}
-<div class="intro"><h1>Saturation Mutagenesis</h1><p>Run a live scan of eight positions at a curated human transcription-start region using the local Genentech GM12878 DNase model.</p></div>
+<div class="intro"><h1>Saturation Mutagenesis</h1><p>Test possible DNA changes to find important positions.</p></div>
 <div class="layout">
 <aside class="panel"><h2>Reference locus</h2>
 <form method="post" id="scan-form">
@@ -16,7 +15,7 @@
 {% if error %}<p role="alert" id="status">{{ error }}</p>{% endif %}
 </form></aside>
 <section class="panel results" id="scan-results"><h2>Results</h2>
-{% if result %}<p class="model-help">Model prediction scores use the native model scale. Units and probability interpretation are not established; score changes are not proven biological effects.</p>
+{% if result %}
 {% include "saved_run_link.html" %}
 <p class="notice">{{ loci[selected].label }} · {{ result.assembly }} · {{ result.track }}</p>
 <p>Alternate score minus reference score. Blue shows a lower model prediction score, orange shows a higher model prediction score. Darker cells show a larger absolute difference.</p>

@@ -10,7 +10,7 @@ from flask import Blueprint, abort, current_app, jsonify, redirect, render_templ
 from advanced_views import example_sequence, integer
 from lab_compute import motif_analysis, train, training_example, training_rows
 from lab_jobs import JobStateError, job_path, owner, read_job, submit_job, update_job
-from model_registry import registrations, remove_registration, rename_registration, save_registration, sync_models
+from model_registry import registrations, remove_registration, rename_registration, save_registration, sync_models, validate_display_name
 from core.model_lengths import required_length
 
 lab = Blueprint('lab', __name__)
@@ -69,8 +69,9 @@ def page(mode):
     titles = {'training':'Model Training','fine-tuning':'Fine-tuning','motifs':'Motif Discovery','model-zoo':'Model Zoo'}
     values = {key:request.form.get(key, default) for key,default in {
         'text':'','patterns':'Motif_A:TATAAA\nMotif_B:GATA','k':'6','length':'200',
-        'epochs':'5','learning_rate':'0.001','target':'0','model':'demo'}.items()}
+        'epochs':'5','learning_rate':'0.001','target':'0','model':'demo','model_name':''}.items()}
     result, error, success, status = None, None, None, 200
+    model_name_error = None
     if request.method == 'POST':
         check_csrf()
         try:
@@ -126,6 +127,11 @@ def page(mode):
                     result['saved_run_id'] = save_experiment(titles[mode], mode, result, '/motifs',
                         {'text': values['text'], 'patterns': values['patterns'], 'k': values['k']})
                 else:
+                    try:
+                        values['model_name'] = validate_display_name(values['model_name'], reserved_names=model_choices()['local'].values())
+                    except ValueError as exc:
+                        model_name_error = str(exc)
+                        raise
                     if mode == 'training':
                         length = integer(values['length'],'Input length',50,2000)
                         spec = {'source':'demo','seq_len':length,'n_tasks':1,'seed':0}
@@ -146,13 +152,13 @@ def page(mode):
                         raise ValueError('Learning rate must be between 0.00001 and 0.01.')
                     target = integer(values['target'],'Target track index',0,100000)
                     data_source = 'synthetic GC-content regression example' if 'example' in request.form else 'uploaded numeric labels'
-                    job_id = submit_job(titles[mode],lambda job_id:train(job_id,rows,spec,epochs,rate,target,data_source),
-                        replay={'path': request.path, 'form': {**values}})
+                    job_id = submit_job(titles[mode],lambda job_id:train(job_id,rows,spec,epochs,rate,target,data_source, model_name=values['model_name']),
+                        replay={'path': request.path, 'form': {**values}}, model_name=values['model_name'])
                     return redirect(url_for('lab.job',job_id=job_id))
         except (ValueError,UnicodeError,csv.Error) as exc:
-            error,status = str(exc),400
+            error,status = (None if model_name_error else str(exc)),400
     return render_template('lab.html',mode=mode,title=titles[mode],values=values,result=result,error=error,
-        choices=model_choices(),selected=values['model'],catalog=ZOO_MODELS,installed=registrations(),success=success),status
+        choices=model_choices(),selected=values['model'],catalog=ZOO_MODELS,installed=registrations(),success=success,model_name_error=model_name_error),status
 
 
 def owned_job(job_id):

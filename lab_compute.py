@@ -46,14 +46,14 @@ def training_rows(text, length):
     return rows
 
 
-def train(job_id, rows, spec, epochs, learning_rate, target, data_source="uploaded numeric labels"):
+def train(job_id, rows, spec, epochs, learning_rate, target, data_source="uploaded numeric labels", model_name=None):
     import torch
     import hashlib
     from core.models import load_model
     from core.sequences import one_hot
     from lab_jobs import job_path, update_job
     from model_registry import registrations, save_registration
-    from studio_web import inference_lock
+    from studio_web import inference_lock, model_choices
     from flask import current_app
 
     with inference_lock:
@@ -117,13 +117,14 @@ def train(job_id, rows, spec, epochs, learning_rate, target, data_source="upload
         path = job_path(job_id) / 'model.pt'
         torch.save({'state_dict': best_state, 'base_model': spec, 'task_names': adapter.task_names}, path)
         key = 'local-' + job_id[:12]
-        save_registration(key, {'source':'studio_trained','path':str(path),'seq_len':adapter.seq_len},
-                          f'Local trained model · {job_id[:8]}', 'training')
         source_digest = None
         if spec.get('path'):
             with open(spec['path'],'rb') as source_file:
                 source_digest = hashlib.file_digest(source_file,'sha256').hexdigest()
         baseline = float(((y[validation_indices] - y[train_indices].mean()) ** 2).mean())
+        reserved = [label for model_key, label in model_choices()['local'].items() if not model_key.startswith('local-')]
+        save_registration(key, {'source':'studio_trained','path':str(path),'seq_len':adapter.seq_len},
+                          f'Local trained model · {job_id[:8]}', 'training', display_name=model_name, reserved_names=reserved)
         return {'model_key':key, 'initial_validation_mse':initial, 'best_validation_mse':best,
                 'mean_label_baseline_mse':baseline, 'training_records':len(train_indices), 'validation_records':count,
                 'target_track':adapter.task_names[target], 'epochs':epochs, 'learning_rate':learning_rate,

@@ -4,6 +4,8 @@ import json
 import os
 import tempfile
 import unicodedata
+import fcntl
+from contextlib import contextmanager
 from pathlib import Path
 from threading import RLock
 
@@ -37,49 +39,81 @@ def _write_registrations(entries):
             temporary.unlink()
 
 
-def save_registration(key, spec, label, origin):
+@contextmanager
+def _registry_mutation():
+    with registry_lock:
+        with (lab_root() / '.models.lock').open('a') as lockfile:
+            fcntl.flock(lockfile, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(lockfile, fcntl.LOCK_UN)
+
+
+def validate_display_name(name, entries=None, reserved_names=(), exclude_key=None):
+    if not isinstance(name, str) or any(unicodedata.category(char) == 'Cc' for char in name):
+        raise ValueError('Model names must not contain control characters.')
+    name = name.strip()
+    if not name or len(name) > 80:
+        raise ValueError('Enter a model name between 1 and 80 characters.')
+    entries = registrations() if entries is None else entries
+    others = list(reserved_names) + [value.get('display_name') or value.get('provenance', {}).get('model_id', '')
+                                     for key, value in entries.items() if key != exclude_key]
+    if any(name.casefold() == str(other).strip().casefold() for other in others):
+        raise ValueError('A model with this name already exists.')
+    return name
+
+
+def save_registration(key, spec, label, origin, *, display_name=None, reserved_names=()):
     from importlib.metadata import version
     with Path(spec['path']).open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
     entry = {'spec': spec, 'provenance': {'model_id': label, 'checkpoint_sha256': digest,
              'torch_version': version('torch'), 'origin': origin}}
-    if spec.get('source') == 'studio_trained':
+    if spec.get('source') == 'studio_trained' and display_name is None:
         entry['display_name'] = label
-    with registry_lock:
+    with _registry_mutation():
         entries = registrations()
+        if display_name is not None:
+            entry['display_name'] = validate_display_name(display_name, entries, reserved_names)
+            if key in entries:
+                raise ValueError('This model ID is already registered.')
         entries[key] = entry
         _write_registrations(entries)
     return key
 
 
 def rename_registration(key, name, reserved_names=()):
-    if not isinstance(name, str) or any(unicodedata.category(char) == 'Cc' for char in name):
-        raise ValueError('Model names must not contain control characters.')
-    name = name.strip()
-    if not name or len(name) > 80:
-        raise ValueError('Enter a model name between 1 and 80 characters.')
-    with registry_lock:
+    with _registry_mutation():
         entries = registrations()
         entry = entries.get(key)
         if not entry or entry.get('spec', {}).get('source') != 'studio_trained':
             raise ValueError('Only user-trained and fine-tuned models can be renamed.')
-        other_names = list(reserved_names) + [value.get('display_name') or value.get('provenance', {}).get('model_id', '')
-                                              for other, value in entries.items() if other != key]
-        if any(name.casefold() == str(other).strip().casefold() for other in other_names):
-            raise ValueError('A model with this name already exists.')
+        name = validate_display_name(name, entries, reserved_names, exclude_key=key)
         entry['display_name'] = name
         _write_registrations(entries)
     return name
 
 
 def remove_registration(key):
-    with registry_lock:
+    with _registry_mutation():
         entries = registrations()
         if key not in entries:
             raise ValueError('Choose a workspace-managed model.')
         del entries[key]
         path = lab_root() / 'models.json'
         path.write_text(json.dumps(entries))
+
+
+def remove_job_registration(job_id):
+    key = 'local-' + job_id[:12]
+    expected = lab_root() / 'jobs' / job_id / 'model.pt'
+    with _registry_mutation():
+        entries = registrations()
+        spec = entries.get(key, {}).get('spec', {})
+        if spec.get('source') == 'studio_trained' and spec.get('path') == str(expected):
+            del entries[key]
+            _write_registrations(entries)
 
 
 def sync_models():

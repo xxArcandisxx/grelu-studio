@@ -76,7 +76,7 @@ def update_job(job_id, **changes):
         return state
 
 
-def submit_job(kind, task, replay=None):
+def submit_job(kind, task, replay=None, model_name=None):
     app = current_app._get_current_object()
     from experiment_store import current_owner
     archive_owner = current_owner()
@@ -89,6 +89,8 @@ def submit_job(kind, task, replay=None):
     else:raise JobStateError('Could not allocate a distinct job identifier; no existing run was overwritten.')
     state = {'id': job_id, 'owner': owner(), 'kind': kind, 'state': 'queued', 'message': 'Waiting for the compute worker.',
              'worker_pid':os.getpid(), 'history': [], 'created': time.time(), 'updated': time.time(), 'result': None}
+    if model_name is not None:
+        state['model_name'] = model_name
     try:_write_state(job_path(job_id) / 'status.json',state)
     except Exception:
         folder=job_path(job_id)
@@ -109,6 +111,13 @@ def submit_job(kind, task, replay=None):
             except Exception as exc:
                 app.logger.exception('Lab job %s failed', job_id)
                 cleanup_failed=False
+                if model_name is not None:
+                    try:
+                        from model_registry import remove_job_registration
+                        remove_job_registration(job_id)
+                    except Exception:
+                        cleanup_failed=True
+                        app.logger.exception('Could not remove incomplete model registration for %s', job_id)
                 if saved_id:
                     try:
                         from experiment_store import delete_experiment
@@ -117,7 +126,7 @@ def submit_job(kind, task, replay=None):
                         cleanup_failed=True
                         app.logger.exception('Could not remove incomplete job archive %s',saved_id)
                 update_job(job_id, state='failed',result=None,
-                    message='The worker could not complete this run. Check server logs; no successful job result is available.',
+                    message=('A model with this name already exists. Choose a different name and retry.' if isinstance(exc, ValueError) and str(exc) == 'A model with this name already exists.' else 'The worker could not complete this run. Check server logs; no successful job result is available.'),
                     archive_cleanup_pending=cleanup_failed)
             finally:
                 with lock:

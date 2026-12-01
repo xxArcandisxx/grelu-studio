@@ -1,0 +1,27 @@
+.model-zoo-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #dce5d0;
+  margin: 0 0 22px;
+}
+.model-zoo-tabs [role="tab"] {
+  background: transparent;
+  color: #6a7c5c;
+  border: 1px solid transparent;
+  border-bottom: 3px solid transparent;
+  border-radius: 9px 9px 0 0;
+  padding: 12px 18px;
+  box-shadow: none;
+}
+.model-zoo-tabs [role="tab"]:hover { background: #f0f5e7; color: #36582e; }
+.model-zoo-tabs [role="tab"][aria-selected="true"] {
+  background: #f4f8ed;
+  border-color: #dce5d0;
+  border-bottom-color: #759c59;
+  color: #31503a;
+}
+.model-zoo-tabs [role="tab"]:focus-visible { outline: 2px solid #56865b; outline-offset: 2px; }
+.model-zoo-empty { grid-column: 1 / -1; }
+@media (max-width: 620px) {
+  .model-zoo-tabs [role="tab"] { flex: 1; padding: 12px 8px; }
+}

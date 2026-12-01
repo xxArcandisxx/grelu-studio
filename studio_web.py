@@ -93,8 +93,9 @@ def resolve_model(selection):
 
 
 def model_choices():
-    from model_registry import sync_models
+    from model_registry import registrations, sync_models
     sync_models()
+    registered = registrations()
     active = "human" if "human" in MODELS else "demo"
     lengths, length_errors = {}, {}
     for key, spec in MODELS.items():
@@ -106,7 +107,7 @@ def model_choices():
             length_errors[key] = str(exc)
     return {
         "local": {key: "Compact CNN · 200 bp" if key == "demo"
-                  else info["model_id"] for key, info in PROVENANCE.items()},
+                  else registered.get(key, {}).get("display_name") or info["model_id"] for key, info in PROVENANCE.items()},
         "zoo": ZOO_MODELS,
         "lengths": lengths, "length_errors": length_errors,
         "actual_label": PROVENANCE[active]["model_id"] if active != "demo" else "Compact CNN",

@@ -10,7 +10,7 @@ from flask import Blueprint, abort, current_app, jsonify, redirect, render_templ
 from advanced_views import example_sequence, integer
 from lab_compute import motif_analysis, train, training_example, training_rows
 from lab_jobs import JobStateError, job_path, owner, read_job, submit_job, update_job
-from model_registry import registrations, remove_registration, save_registration, sync_models
+from model_registry import registrations, remove_registration, rename_registration, save_registration, sync_models
 from core.model_lengths import required_length
 
 lab = Blueprint('lab', __name__)
@@ -70,7 +70,7 @@ def page(mode):
     values = {key:request.form.get(key, default) for key,default in {
         'text':'','patterns':'Motif_A:TATAAA\nMotif_B:GATA','k':'6','length':'200',
         'epochs':'5','learning_rate':'0.001','target':'0','model':'demo'}.items()}
-    result, error, status = None, None, 200
+    result, error, success, status = None, None, None, 200
     if request.method == 'POST':
         check_csrf()
         try:
@@ -78,6 +78,12 @@ def page(mode):
                 if request.form.get('action') == 'remove':
                     remove_registration(request.form.get('key',''))
                     sync_models()
+                elif request.form.get('action') == 'rename':
+                    key = request.form.get('key', '')
+                    labels = model_choices()['local']
+                    name = rename_registration(key, request.form.get('display_name', ''),
+                                               (label for other, label in labels.items() if other != key))
+                    success = f'Model renamed to {name}.'
                 elif request.form.get('action') in ('install','register-cached'):
                     repo = request.form.get('repo','')
                     if repo not in ZOO_MODELS:
@@ -146,7 +152,7 @@ def page(mode):
         except (ValueError,UnicodeError,csv.Error) as exc:
             error,status = str(exc),400
     return render_template('lab.html',mode=mode,title=titles[mode],values=values,result=result,error=error,
-        choices=model_choices(),selected=values['model'],catalog=ZOO_MODELS,installed=registrations()),status
+        choices=model_choices(),selected=values['model'],catalog=ZOO_MODELS,installed=registrations(),success=success),status
 
 
 def owned_job(job_id):

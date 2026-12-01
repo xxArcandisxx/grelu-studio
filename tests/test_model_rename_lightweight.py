@@ -1,0 +1,143 @@
+"""Registry rename checks without starting the application or loading checkpoints."""
+import copy
+import ast
+import json
+import csv
+from pathlib import Path
+import secrets
+import sys
+import tempfile
+import types
+import unittest
+from unittest.mock import patch
+
+import model_registry
+from jinja2 import DictLoader, Environment, FileSystemLoader, ChoiceLoader, select_autoescape
+from werkzeug.exceptions import BadRequest
+
+
+class ModelRenameTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        app = types.SimpleNamespace(config={'LAB_ROOT': str(self.root)}, instance_path=str(self.root))
+        self.context = patch.object(model_registry, 'current_app', app)
+        self.context.start()
+        self.addCleanup(self.context.stop)
+        self.entries = {
+            'local-old': {'spec': {'source': 'studio_trained', 'path': '/original/model.pt', 'seq_len': 200},
+                          'provenance': {'model_id': 'Original model', 'checkpoint_sha256': 'abc', 'origin': 'training'}},
+            'local-other': {'spec': {'source': 'studio_trained', 'path': '/other/model.pt'},
+                            'provenance': {'model_id': 'Other model'}},
+            'local-pretrained': {'spec': {'source': 'checkpoint', 'path': '/cache/model.ckpt'},
+                                 'provenance': {'model_id': 'Pretrained'}},
+        }
+        (self.root / 'models.json').write_text(json.dumps(self.entries))
+        self.history = self.root / 'experiments.sqlite3'
+        self.history.write_bytes(b'unchanged historical snapshot')
+
+    def test_legacy_rename_persists_without_changing_identity_or_history(self):
+        before = copy.deepcopy(self.entries['local-old'])
+        self.assertEqual(model_registry.rename_registration('local-old', '  My model  '), 'My model')
+        reloaded = model_registry.registrations()
+        self.assertEqual(reloaded['local-old']['display_name'], 'My model')
+        self.assertEqual(reloaded['local-old']['spec'], before['spec'])
+        self.assertEqual(reloaded['local-old']['provenance'], before['provenance'])
+        self.assertEqual(set(reloaded), set(self.entries))
+        self.assertEqual(self.history.read_bytes(), b'unchanged historical snapshot')
+
+    def test_rejects_ineligible_and_invalid_names(self):
+        for key in ('demo', 'human', 'missing', 'local-pretrained'):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                model_registry.rename_registration(key, 'Name')
+        for name in ('', '   ', 'x' * 81, 'bad\nname', 'bad\x7fname', 'OTHER MODEL', 'compact cnn · 200 bp'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                model_registry.rename_registration('local-old', name, ['Compact CNN · 200 bp'])
+        self.assertEqual(model_registry.registrations(), self.entries)
+
+    def test_rename_again_and_reject_existing_display_name(self):
+        model_registry.rename_registration('local-old', 'New name')
+        model_registry.rename_registration('local-old', 'NEW NAME')
+        with self.assertRaises(ValueError):
+            model_registry.rename_registration('local-other', 'new name')
+        self.assertEqual(model_registry.registrations()['local-old']['display_name'], 'NEW NAME')
+
+    def test_shared_model_choices_uses_display_name_without_changing_provenance(self):
+        model_registry.rename_registration('local-old', 'Renamed')
+        source = Path(__file__).resolve().parents[1] / 'studio_web.py'
+        function = next(node for node in ast.parse(source.read_text()).body
+                        if isinstance(node, ast.FunctionDef) and node.name == 'model_choices')
+        function.body = [node for node in function.body if not isinstance(node, ast.ImportFrom)]
+        namespace = {'sync_models': lambda: None, 'registrations': model_registry.registrations,
+                     'MODELS': {'demo': {}, 'local-old': {}},
+                     'PROVENANCE': {'demo': {'model_id': 'demo'}, 'local-old': {'model_id': 'Original model'}},
+                     'ZOO_MODELS': (), 'contract_for_spec': lambda spec: {'seq_len': 200},
+                     'ModelLengthError': ValueError}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), str(source), 'exec'), namespace)
+        choices = namespace['model_choices']()
+        self.assertEqual(choices['local']['local-old'], 'Renamed')
+        self.assertEqual(namespace['PROVENANCE']['local-old']['model_id'], 'Original model')
+
+    def test_model_zoo_post_and_render_flow(self):
+        root = Path(__file__).resolve().parents[1]
+        models = {'demo': {'source': 'demo'}}
+        provenance = {'demo': {'model_id': 'demo'}}
+        studio = types.ModuleType('studio_web')
+        studio.MODELS, studio.PROVENANCE, studio.ZOO_MODELS = models, provenance, ()
+        studio.parse_sequence = studio.resolve_model = lambda *args: None
+        choices_source = root / 'studio_web.py'
+        choice_function = next(node for node in ast.parse(choices_source.read_text()).body
+                               if isinstance(node, ast.FunctionDef) and node.name == 'model_choices')
+        choices_namespace = {'MODELS': models, 'PROVENANCE': provenance, 'ZOO_MODELS': (),
+                             'contract_for_spec': lambda spec: {'seq_len': 200}, 'ModelLengthError': ValueError}
+        exec(compile(ast.Module(body=[choice_function], type_ignores=[]), str(choices_source), 'exec'), choices_namespace)
+        choices = studio.model_choices = choices_namespace['model_choices']
+        workbench = types.ModuleType('workbench')
+        workbench.parse_batch = lambda *args: None
+        env = Environment(loader=ChoiceLoader([DictLoader({'base.html': '{% block content %}{% endblock %}'}),
+                                               FileSystemLoader(root / 'templates')]),
+                          autoescape=select_autoescape(['html']))
+        request = types.SimpleNamespace(method='POST', form={}, files={})
+        def render(template, **context):
+            return env.get_template(template).render(**context, csrf_token='valid')
+        def abort(status, **kwargs):
+            raise BadRequest()
+        source = root / 'lab_views.py'
+        module = ast.parse(source.read_text())
+        functions = [node for node in module.body if isinstance(node, ast.FunctionDef) and node.name in ('page', 'check_csrf')]
+        for function in functions:
+            function.decorator_list = []
+        namespace = {'request': request, 'session': {'csrf_token': 'valid'}, 'secrets': secrets, 'abort': abort,
+                     'sync_models': model_registry.sync_models, 'registrations': model_registry.registrations,
+                     'rename_registration': model_registry.rename_registration, 'render_template': render, 'csv': csv}
+        exec(compile(ast.Module(body=functions, type_ignores=[]), str(source), 'exec'), namespace)
+        with patch.dict(sys.modules, {'studio_web': studio, 'workbench': workbench}):
+            def submit(key, name, token='valid'):
+                request.form = {'action': 'rename', 'key': key, 'display_name': name, 'csrf_token': token}
+                return namespace['page']('model-zoo')
+            html, status = submit('local-old', 'Updated')
+            self.assertEqual(status, 200)
+            self.assertIn('<h3>Updated</h3>', html)
+            self.assertIn('Model renamed to Updated.', html)
+            self.assertEqual(model_registry.registrations()['local-old']['display_name'], 'Updated')
+            self.assertEqual(choices()['local']['local-old'], 'Updated')
+            selector = env.get_template('model_select.html').render(choices=choices(), selected='local-old')
+            self.assertIn('value="local-old"', selector)
+            self.assertIn('>Updated</option>', selector)
+            self.assertIn('name="csrf_token" value="valid"', html)
+            self.assertIn('name="action" value="rename"', html)
+            request.method, request.form = 'GET', {}
+            self.assertIn('<h3>Updated</h3>', namespace['page']('model-zoo')[0])
+            request.method = 'POST'
+            for key, name in [('local-pretrained', 'X'), ('demo', 'X'), ('local-old', ''), ('local-old', 'Other model')]:
+                body, status = submit(key, name)
+                self.assertEqual(status, 400)
+                self.assertIn('role="alert"', body)
+            with self.assertRaises(BadRequest):
+                submit('local-old', 'Not saved', token='invalid')
+            self.assertEqual(model_registry.registrations()['local-old']['display_name'], 'Updated')
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -140,3 +140,53 @@ def scan_pwm(records, motifs, threshold=.8, background=(.25,.25,.25,.25), pseudo
         'method':'DNA log2-odds scoring on both strands. Relative scores span each strand matrix’s theoretical minimum and maximum; thresholds are not p-values.',
         'settings':{'relative_threshold':threshold,'background_ACGT':background.tolist(),'smoothing_weight':pseudocount},
         'inputs':records}
+
+
+def compare_pwm_variants(reference, alternate, motifs, threshold=.8, background=(.25,.25,.25,.25), pseudocount=.1):
+    """Compare aligned single sequences using the scanner's scores and threshold semantics."""
+    from core.dna_inputs import parse_single
+    ref = parse_single(reference, 'reference')
+    alt = parse_single(alternate, 'alternate')
+    if len(ref) != len(alt):
+        raise ValueError('Reference and alternate must be aligned sequences of the same length; insertions and deletions are not supported.')
+    if len(ref) > 50000:
+        raise ValueError('Compare at most 50,000 bases per sequence.')
+    if not math.isfinite(threshold) or not 0 <= threshold <= 1:
+        raise ValueError('Relative score threshold must be between zero and one.')
+    # Threshold zero asks the existing scanner for every score, including the
+    # score on the below-threshold side of a gain or loss.
+    try:
+        ref_scan = scan_pwm([{'id':'reference', 'sequence':ref}], motifs, 0, background, pseudocount)
+        alt_scan = scan_pwm([{'id':'alternate', 'sequence':alt}], motifs, 0, background, pseudocount)
+    except ValueError as error:
+        if str(error).startswith('More than 10,000 motif hits'):
+            raise ValueError('Comparison exceeds 10,000 scored motif windows per sequence. Shorten the sequences or use fewer motifs.') from error
+        raise
+    def keyed(scan):
+        return {(hit['motif'], hit['start'], hit['end'], hit['strand']): hit for hit in scan['hits']}
+    ref_hits, alt_hits = keyed(ref_scan), keyed(alt_scan)
+    rows = []
+    counts = {key: 0 for key in ('gained', 'lost', 'strengthened', 'weakened', 'unchanged')}
+    for key in sorted(ref_hits.keys() & alt_hits.keys()):
+        before, after = ref_hits[key], alt_hits[key]
+        ref_match = before['relative_score'] >= threshold - 1e-12
+        alt_match = after['relative_score'] >= threshold - 1e-12
+        if not (ref_match or alt_match):
+            continue
+        delta = after['score'] - before['score']
+        if not ref_match: classification = 'gained'
+        elif not alt_match: classification = 'lost'
+        elif delta > 1e-12: classification = 'strengthened'
+        elif delta < -1e-12: classification = 'weakened'
+        else: classification = 'unchanged'
+        counts[classification] += 1
+        rows.append({'motif':key[0], 'start':key[1], 'end':key[2], 'strand':key[3],
+                     'reference_score':before['score'], 'alternate_score':after['score'], 'score_difference':delta,
+                     'reference_relative_score':before['relative_score'], 'alternate_relative_score':after['relative_score'],
+                     'classification':classification})
+    return {'analysis_mode':'variant', 'comparisons':rows, 'counts':counts, 'matrices':motifs,
+            'settings':{'relative_threshold':threshold, 'background_ACGT':list(background), 'smoothing_weight':pseudocount},
+            'inputs':{'reference':ref, 'alternate':alt},
+            'warnings':['Motif matches are computational predictions, not experimentally confirmed transcription-factor binding.',
+                        'Windows containing N in either sequence are excluded. Equal-length sequences must be aligned; insertions and deletions are not supported.'],
+            'method':'Scores use the existing strand-specific DNA log2-odds scanner; threshold crossings use relative scores.'}

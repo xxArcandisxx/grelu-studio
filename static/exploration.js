@@ -1,4 +1,23 @@
 (() => {
+  const analysisMode = document.getElementById('analysis-mode');
+  if (analysisMode) {
+    const alternate = document.getElementById('alternate-text');
+    const upload = document.getElementById('alternate-file');
+    const updateMode = () => {
+      const variant = analysisMode.value === 'variant';
+      document.querySelector('.intro[data-pwm-mode]').dataset.pwmMode = variant ? 'variant' : 'standard';
+      document.getElementById('pwm-banner-description').textContent = variant
+        ? 'Compare reference and alternate DNA sequences to identify gained, lost, strengthened, or weakened motif matches.'
+        : 'Find DNA regions that match known sequence motifs using position weight matrices.';
+      document.getElementById('variant-inputs').hidden = !variant;
+      alternate.disabled = !variant;
+      alternate.required = variant;
+      upload.disabled = !variant;
+      document.getElementById('sequence-label').textContent = variant ? 'Reference sequence (DNA or FASTA)' : 'DNA or FASTA records';
+    };
+    analysisMode.addEventListener('change', updateMode);
+    updateMode();
+  }
   const matrixEditor = document.querySelector('[data-matrix-input="pwm"]');
   if (matrixEditor) {
     const matrixError = text => {
@@ -115,7 +134,8 @@
   const result = JSON.parse(element.textContent);
   document.getElementById('exploration-csv').addEventListener('click', () => {
     let keys,rows;
-    if (result.workflow === 'pwm-scan') { keys = ['record','motif','start','end','strand','matched_sequence','score','relative_score']; rows=result.hits; }
+    if (result.workflow === 'pwm-scan' && result.analysis_mode === 'variant') { keys = ['motif','start','end','strand','reference_score','alternate_score','score_difference','reference_relative_score','alternate_relative_score','classification']; rows=result.comparisons; }
+    else if (result.workflow === 'pwm-scan') { keys = ['record','motif','start','end','strand','matched_sequence','score','relative_score']; rows=result.hits; }
     else if (result.workflow === 'motif-simulation') { keys=['position','strand','partner_gap','score','delta','control_score','motif_minus_control']; rows=result.results.conditions; }
     else { keys=['id','score_a','score_b','raw_difference','transformation_a','transformation_b']; rows=result.results.comparisons; }
     const cell = value => {

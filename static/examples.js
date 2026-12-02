@@ -8,7 +8,7 @@
   const control = (form,name) => form.querySelector(`[name="${name}"], [id="${name}"]`);
   const query = form => {
     const result = new URLSearchParams();
-    for (const name of ['model','model_a','model_b','length','kind','repo']) {
+    for (const name of ['model','model_a','model_b','length','kind','repo','analysis_mode']) {
       const field = control(form,name);
       if (field && field.value !== '') result.set(name,field.value);
     }

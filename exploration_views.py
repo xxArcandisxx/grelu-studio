@@ -6,7 +6,7 @@ import time
 from flask import Blueprint, current_app, make_response, render_template, request
 
 from advanced_views import example_sequence, integer
-from core.pwm import EXAMPLE_MATRIX, parse_motifs, scan_pwm
+from core.pwm import EXAMPLE_MATRIX, compare_pwm_variants, parse_motifs, scan_pwm
 from experiment_store import experiment, save_experiment
 from lab_views import check_csrf
 from studio_services import length_error
@@ -37,9 +37,9 @@ def input_text(name,file_name):
 def run(mode):
     from studio_web import MODELS, PROVENANCE, inference_lock, model_choices, parse_sequence, resolve_model
     from workbench import parse_batch
-    choices = model_choices()
+    choices = {'local': {}, 'lengths': {}, 'length_errors': {}, 'zoo': ()} if mode == 'pwm-scan' else model_choices()
     alternate = 'human' if 'human' in choices['local'] else next((key for key in choices['local'] if key!='demo'),'demo')
-    defaults = {'text':'','matrices':'','threshold':'0.8','background':'0.25,0.25,0.25,0.25','smoothing':'0.1',
+    defaults = {'text':'','alternate_text':'','analysis_mode':'standard','matrices':'','threshold':'0.8','background':'0.25,0.25,0.25,0.25','smoothing':'0.1',
                 'model':'demo','model_a':'demo','model_b':alternate,'target':'0','target_a':'0','target_b':'0',
                 'motif':'TATAAA','positions':'81,101,121','orientation':'both','partner':'','gaps':'0,5,10','policy':'strict'}
     values = {key:request.form.get(key,value) for key,value in defaults.items()}
@@ -51,17 +51,31 @@ def run(mode):
         try:
             values['text'] = input_text('text','sequence-file')
             if mode=='pwm-scan':
+                if values['analysis_mode'] not in ('standard', 'variant'):
+                    raise ValueError('Choose a valid motif analysis mode.')
                 values['matrices'] = input_text('matrices','matrix-file')
+                if values['analysis_mode'] == 'variant':
+                    values['alternate_text'] = input_text('alternate_text', 'alternate-file')
                 if 'example' in request.form:
-                    values['text'] = '>region_A\nGCGCTATAAAGCGCTATTAAGCGC\n>region_B\nCCCTTTATACCCGATATACCC'
+                    values['text'] = '>region_A\nGCGCTATAAAGCGCTATTAAGCGC' + ('' if values['analysis_mode'] == 'variant' else '\n>region_B\nCCCTTTATACCCGATATACCC')
+                    if values['analysis_mode'] == 'variant': values['alternate_text'] = '>alternate\nGCGCTATAAAGCGCTATAAAGCGC'
                     values['matrices'] = EXAMPLE_MATRIX
-                records = parse_batch(values['text'],parse_sequence)
-                if sum(len(row['sequence']) for row in records)>50000:
-                    raise ValueError('Scan at most 50,000 bases per run.')
-                motifs = parse_motifs(values['matrices'])
-                frequencies = [float(value.strip()) for value in values['background'].split(',')]
-                result = scan_pwm(records,motifs,float(values['threshold']),frequencies,float(values['smoothing']))
-                presentation = {'metrics':[['Sequences',len(records)],['Matrices',len(motifs)],['Hits',len(result['hits'])]]}
+                if values['analysis_mode'] == 'variant':
+                    motifs = parse_motifs(values['matrices'])
+                    frequencies = [float(value.strip()) for value in values['background'].split(',')]
+                    result = compare_pwm_variants(values['text'],values['alternate_text'],motifs,float(values['threshold']),frequencies,float(values['smoothing']))
+                    headings = ['Motif','Start','End','Strand','Reference score','Alternate score','Score difference','Classification']
+                    keys = ('motif','start','end','strand','reference_score','alternate_score','score_difference','classification')
+                    presentation = {'metrics':[[name.title(),result['counts'][name]] for name in ('gained','lost','strengthened','weakened')],
+                                    'tables':[{'title':'Motif match changes','headings':headings,'rows':[[row[key] for key in keys[:-1]] + [({'gained':'▲ Gained','lost':'▼ Lost'}.get(row['classification'], row['classification'].title()))] for row in result['comparisons']]}]}
+                else:
+                    records = parse_batch(values['text'],parse_sequence)
+                    if sum(len(row['sequence']) for row in records)>50000:
+                        raise ValueError('Scan at most 50,000 bases per run.')
+                    motifs = parse_motifs(values['matrices'])
+                    frequencies = [float(value.strip()) for value in values['background'].split(',')]
+                    result = scan_pwm(records,motifs,float(values['threshold']),frequencies,float(values['smoothing']))
+                    presentation = {'metrics':[['Sequences',len(records)],['Matrices',len(motifs)],['Hits',len(result['hits'])]]}
             elif mode=='motif-simulation':
                 model = resolve_model(values['model'])
                 if model is None:
@@ -133,7 +147,7 @@ def run(mode):
                         for letter,key in [('A','score_a'),('B','score_b')]]
             result['workflow']=mode
             result['runtime_s']=round(time.monotonic()-started,3)
-            replay_keys = {'pwm-scan':('text','matrices','threshold','background','smoothing'),
+            replay_keys = {'pwm-scan':('analysis_mode','text','alternate_text','matrices','threshold','background','smoothing'),
                 'motif-simulation':('text','model','motif','positions','orientation','partner','gaps','target','controls'),
                 'model-comparison':('text','model_a','model_b','target_a','target_b','policy')}[mode]
             result['saved_run_id']=save_experiment(TITLES[mode],mode,result,request.path,

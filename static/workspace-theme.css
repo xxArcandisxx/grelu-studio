@@ -129,6 +129,7 @@ body[data-workflow="qc"] .intro::before { content: "DNA ANALYSIS / QUALITY CONTR
 body[data-workflow="saturation"] .intro::before { content: "DNA ANALYSIS / MUTATION SCANNING"; }
 body[data-workflow="motifs"] .intro::before { content: "DNA PATTERNS / MOTIF DISCOVERY"; }
 body[data-workflow="pwm-scan"] .intro::before { content: "DNA PATTERNS / MOTIF SCANNING"; }
+body[data-workflow="pwm-scan"] .intro[data-pwm-mode="variant"]::before { content: "DNA PATTERNS / VARIANT MOTIF COMPARISON"; }
 body[data-workflow="motif-simulation"] .intro::before { content: "DNA PATTERNS / MOTIF SIMULATION"; }
 body[data-workflow="design"] .intro::before { content: "SEQUENCE DESIGN / OPTIMIZATION"; }
 body[data-workflow="attribution"] .intro::before { content: "SEQUENCE ANALYSIS / BASE IMPORTANCE"; }

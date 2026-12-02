@@ -85,10 +85,21 @@ def build_example(workflow, query):
         files = [_file('motif-regions.fasta',text),_file('motif-patterns.txt',patterns)]
     elif workflow=='pwm-scan':
         from core.pwm import EXAMPLE_MATRIX
-        text = _fixture('new-workflows/pwm-regions.txt',lambda:_fasta([('region_A','GCGCTATAAAGCGCTATTAAGCGC')]))
         matrices = _fixture('new-workflows/pwm-motifs.jaspar',lambda:EXAMPLE_MATRIX)
-        fields = {'text':text,'matrices':matrices,'threshold':'0.8','background':'0.25,0.25,0.25,0.25','smoothing':'0.1'}
-        files = [_file('pwm-regions.fasta',text),_file('pwm-motifs.jaspar',matrices)]
+        analysis_mode = query.get('analysis_mode', 'standard')
+        if analysis_mode not in ('standard', 'variant'):
+            raise ValueError('Choose a valid motif analysis mode.')
+        if analysis_mode == 'variant':
+            text = _fasta([('reference','GCGCTATAAAGCGCTATTAAGCGC')])
+            alternate = _fasta([('alternate','GCGCTATAAAGCGCTATAAAGCGC')])
+            fields = {'text':text,'alternate_text':alternate}
+            files = [_file('reference.fasta',text),_file('alternate.fasta',alternate)]
+        else:
+            text = _fixture('new-workflows/pwm-regions.txt',lambda:_fasta([('region_A','GCGCTATAAAGCGCTATTAAGCGC')]))
+            fields = {'text':text}
+            files = [_file('pwm-regions.fasta',text)]
+        fields.update(matrices=matrices,threshold='0.8',background='0.25,0.25,0.25,0.25',smoothing='0.1')
+        files.append(_file('pwm-motifs.jaspar',matrices))
     elif workflow=='saturation':
         from curated_scan import LOCI
         key = next(iter(LOCI))

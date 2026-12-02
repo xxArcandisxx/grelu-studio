@@ -5,6 +5,7 @@ import secrets
 import sqlite3
 import hashlib
 import platform
+import unicodedata
 from importlib.metadata import version, PackageNotFoundError
 from datetime import datetime, timezone
 
@@ -86,6 +87,7 @@ def database():
         workflow TEXT NOT NULL, created TEXT NOT NULL, payload TEXT NOT NULL,
         path TEXT NOT NULL, form TEXT NOT NULL, presentation TEXT NOT NULL)''')
     db.execute('CREATE TABLE IF NOT EXISTS owner_aliases (guest TEXT PRIMARY KEY, account TEXT NOT NULL)')
+    db.execute('CREATE TABLE IF NOT EXISTS experiment_name_prompts (experiment_id TEXT PRIMARY KEY, claimed INTEGER NOT NULL DEFAULT 0)')
     db.execute('CREATE INDEX IF NOT EXISTS experiments_owner_created ON experiments(owner,created DESC)')
     if 'metadata' not in {row[1] for row in db.execute('PRAGMA table_info(experiments)')}:
         db.execute("ALTER TABLE experiments ADD COLUMN metadata TEXT NOT NULL DEFAULT '{}'")
@@ -139,6 +141,7 @@ def save_experiment(title, workflow, payload, path, form, presentation=None, own
         db.execute('INSERT INTO experiments (id,owner,title,workflow,created,payload,path,form,presentation,metadata) VALUES (?,?,?,?,?,?,?,?,?,?)',
             (experiment_id, resolved_owner, title, workflow,
              created, data, path, _json(fields), view,metadata))
+        db.execute('INSERT INTO experiment_name_prompts (experiment_id) VALUES (?)', (experiment_id,))
         db.commit()
     finally:
         db.close()
@@ -181,6 +184,36 @@ def experiment(experiment_id, owner_id=None):
     return result
 
 
+def rename_experiment(experiment_id, title, owner_id=None):
+    if not isinstance(title, str) or any(unicodedata.category(char) == 'Cc' for char in title):
+        raise ValueError('Experiment names must not contain control characters.')
+    title = title.strip()
+    if not title or len(title) > 100:
+        raise ValueError('Enter an experiment name between 1 and 100 characters.')
+    db = database()
+    try:
+        owner = _resolved_owner(db, owner_id or current_owner())
+        cursor = db.execute('UPDATE experiments SET title=? WHERE id=? AND owner=?', (title, experiment_id, owner))
+        db.commit()
+        return title if cursor.rowcount else None
+    finally:
+        db.close()
+
+
+def claim_name_prompt(experiment_id, owner_id=None):
+    db = database()
+    try:
+        owner = _resolved_owner(db, owner_id or current_owner())
+        db.execute('BEGIN IMMEDIATE')
+        row = db.execute('SELECT e.title FROM experiments e JOIN experiment_name_prompts p ON p.experiment_id=e.id WHERE e.id=? AND e.owner=? AND p.claimed=0', (experiment_id, owner)).fetchone()
+        if row:
+            db.execute('UPDATE experiment_name_prompts SET claimed=1 WHERE experiment_id=?', (experiment_id,))
+        db.commit()
+        return row['title'] if row else None
+    finally:
+        db.close()
+
+
 def list_experiments(query='', workflow='', page=1):
     owner_id = current_owner()
     conditions, params = ['owner=?'], [owner_id]
@@ -217,6 +250,8 @@ def delete_experiment(experiment_id,owner_id=None):
     db = database()
     try:
         cursor = db.execute('DELETE FROM experiments WHERE id=? AND owner=?', (experiment_id, _resolved_owner(db,owner_id or current_owner())))
+        if cursor.rowcount:
+            db.execute('DELETE FROM experiment_name_prompts WHERE experiment_id=?', (experiment_id,))
         db.commit()
         return bool(cursor.rowcount)
     finally:

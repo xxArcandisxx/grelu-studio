@@ -61,6 +61,7 @@
         const link=(href,text,quiet=false)=>{const a=document.createElement('a');a.href=href;a.className=quiet?'button quiet':'button';a.textContent=text;actions.append(a);};
         link('/model-zoo','Open model collection →');
         if(job.result.saved_run_id) link('/experiments/'+job.result.saved_run_id,'Saved results & report →',true);
+        if(job.result.saved_run_id) window.greluPromptExperiment?.(job.result.saved_run_id);
         if(job.result.checkpoint) link('/jobs/'+id+'/checkpoint','Download checkpoint',true);
         const json=document.createElement('button');json.className='quiet';json.textContent='Download run JSON';
         json.addEventListener('click',()=>{

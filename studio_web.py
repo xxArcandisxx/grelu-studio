@@ -137,7 +137,7 @@ def index():
         check_csrf()
         response = app.make_response(compare())
         if response.status_code == 200:
-            return redirect("/experiments/" + response.get_json()["saved_run_id"])
+            return redirect("/experiments/" + response.get_json()["saved_run_id"] + "?new=1")
         return render_template("studio.html", mode="variants", choices=model_choices(),
             selected=request.form.get("model", "demo"), error=response.get_json().get("error")), response.status_code
     return render_template("studio.html", mode="variants", choices=model_choices(), selected="demo")

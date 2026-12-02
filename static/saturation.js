@@ -22,6 +22,7 @@ scanForm.addEventListener("submit", async (event) => {
     const rendered = page.getElementById("scan-results");
     if (!rendered?.querySelector("#run-record")) throw new Error("The server returned no scan results.");
     results.replaceChildren(...rendered.childNodes);
+    window.greluPromptExperiment?.(results.querySelector('[data-new-experiment]')?.dataset.newExperiment);
     statusMessage.textContent = "Scan complete. The heatmap is ready.";
   } catch (error) {
     statusMessage.textContent = error instanceof TypeError

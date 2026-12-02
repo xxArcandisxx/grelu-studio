@@ -1,0 +1,7 @@
+.experiment-name-dialog { width: min(440px, calc(100% - 32px)); border: 1px solid #dce5d8; border-radius: 17px; padding: 24px; background: #fffffc; color: #264634; box-shadow: 0 12px 35px #173f3140; }
+.experiment-name-dialog::backdrop { background: #0d241d80; }
+.experiment-name-dialog form { margin: 0; }
+.experiment-name-dialog h2 { margin: 0 0 18px; }
+.experiment-name-dialog .actions { justify-content: flex-end; }
+.experiment-name-dialog .actions button:first-child { flex: 0 1 auto; }
+.experiment-name-dialog [hidden] { display: none; }

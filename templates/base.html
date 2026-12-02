@@ -11,6 +11,8 @@
 <script defer src="{{ url_for('static', filename='field-validation.js') }}"></script>
 <script defer src="{{ url_for('static', filename='model-inputs.js', v='4') }}"></script>
 <script defer src="{{ url_for('static', filename='examples.js') }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='experiment-name.css') }}">
+<script defer src="{{ url_for('static', filename='experiment-name.js') }}"></script>
 {% block head %}{% endblock %}
 </head>
 <body data-workflow="{{ mode|default('variants', true) }}">
@@ -27,5 +29,6 @@
 <main id="content">{% block content %}{% endblock %}</main>
 <footer class="workspace-footer"><span><span class="footer-mark" aria-hidden="true">✳</span> gReLU Studio <span class="muted">/ Regulatory genomics workbench</span></span><span>Explore. Understand. Discover.</span></footer>
 </div>
+{% include 'experiment_name_dialog.html' %}
 {% block scripts %}{% endblock %}
 </body></html>

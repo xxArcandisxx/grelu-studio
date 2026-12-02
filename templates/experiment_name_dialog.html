@@ -1,0 +1,10 @@
+<dialog id="experiment-name-dialog" class="experiment-name-dialog" aria-labelledby="experiment-name-heading">
+<form id="experiment-name-form">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<h2 id="experiment-name-heading">Name your experiment</h2>
+<label for="experiment-name-input">Experiment name</label>
+<input id="experiment-name-input" name="title" maxlength="100" required aria-describedby="experiment-name-error">
+<p id="experiment-name-error" class="form-error" role="alert" hidden></p>
+<div class="actions"><button type="button" class="quiet" id="experiment-name-cancel">Skip</button><button type="submit" id="experiment-name-save">Save Name</button></div>
+</form>
+</dialog>

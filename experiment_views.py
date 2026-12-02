@@ -5,7 +5,7 @@ import sqlite3
 from werkzeug.utils import secure_filename
 from flask import Blueprint, abort, current_app, jsonify, make_response, redirect, render_template, request
 
-from experiment_store import REPEAT_PATHS, StoredExperimentError, delete_experiment, experiment, list_experiments
+from experiment_store import REPEAT_PATHS, StoredExperimentError, claim_name_prompt, delete_experiment, experiment, list_experiments, rename_experiment
 from report_builder import build_report
 
 experiments = Blueprint('experiments',__name__)
@@ -84,3 +84,29 @@ def delete(experiment_id):
     owned(experiment_id)
     delete_experiment(experiment_id)
     return redirect('/experiments')
+
+
+@experiments.post('/experiments/<experiment_id>/name-prompt')
+def name_prompt(experiment_id):
+    from lab_views import check_csrf
+    check_csrf()
+    owned(experiment_id)
+    response = jsonify(title=claim_name_prompt(experiment_id))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@experiments.post('/experiments/<experiment_id>/rename')
+def rename(experiment_id):
+    from lab_views import check_csrf
+    check_csrf()
+    owned(experiment_id)
+    try:
+        title = rename_experiment(experiment_id, request.form.get('title', ''))
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    if title is None:
+        abort(404)
+    response = jsonify(title=title)
+    response.headers['Cache-Control'] = 'no-store'
+    return response

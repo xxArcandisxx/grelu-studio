@@ -124,6 +124,7 @@ form.addEventListener("submit", async (event) => {
     if (data.saved_run_id) {
       element("comparison-open").href = "/experiments/" + data.saved_run_id;
       element("comparison-report").href = "/experiments/" + data.saved_run_id + "/report.html";
+      window.greluPromptExperiment?.(data.saved_run_id);
     }
     element("track").replaceChildren(...data.model.tasks.map((name) => new Option(name, name)));
     const actual = data.demo ? "Compact CNN · 200 bp" : data.model.provenance.model_id;

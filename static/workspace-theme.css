@@ -120,15 +120,30 @@ main { max-width: 1550px; padding: 26px 34px 42px; }
 h1 { font-size: clamp(28px, 2.6vw, 39px); font-weight: 600; letter-spacing: -1.2px; line-height: 1.2; text-wrap: balance; }
 .intro p { color: #c0d1bd; font-size: 13px; line-height: 1.8; max-width: 700px; margin-top: 12px; }
 .intro .text-link { color: #d9edbb; font-size: 12px; }
-body[data-workflow="training"] .intro::before,
-body[data-workflow="fine-tuning"] .intro::before { content: "MODEL DEVELOPMENT / WORKSPACE"; }
-body[data-workflow="models"] .intro::before,
-body[data-workflow="model-zoo"] .intro::before,
-body[data-workflow="model-comparison"] .intro::before { content: "MODELS / EXPLORE & COMPARE"; }
-body[data-workflow="motifs"] .intro::before,
-body[data-workflow="pwm-scan"] .intro::before,
-body[data-workflow="motif-simulation"] .intro::before { content: "SEQUENCE PATTERNS / EXPLORATION"; }
-body[data-workflow="experiments"] .intro::before { content: "YOUR RESEARCH / EXPERIMENT LIBRARY"; }
+body[data-workflow="variants"] .intro::before { content: "DNA ANALYSIS / VARIANT EFFECTS"; }
+body[data-workflow="allele-specific"] .intro::before { content: "DNA ANALYSIS / ALLELE COMPARISON"; }
+body[data-workflow="prioritize"] .intro::before { content: "DNA ANALYSIS / VARIANT RANKING"; }
+body[data-workflow="multi-allelic"] .intro::before { content: "DNA ANALYSIS / COMBINED VARIANTS"; }
+body[data-workflow="batch-variants"] .intro::before { content: "DNA ANALYSIS / BATCH PROCESSING"; }
+body[data-workflow="qc"] .intro::before { content: "DNA ANALYSIS / QUALITY CONTROL"; }
+body[data-workflow="saturation"] .intro::before { content: "DNA ANALYSIS / MUTATION SCANNING"; }
+body[data-workflow="motifs"] .intro::before { content: "DNA PATTERNS / MOTIF DISCOVERY"; }
+body[data-workflow="pwm-scan"] .intro::before { content: "DNA PATTERNS / MOTIF SCANNING"; }
+body[data-workflow="motif-simulation"] .intro::before { content: "DNA PATTERNS / MOTIF SIMULATION"; }
+body[data-workflow="design"] .intro::before { content: "SEQUENCE DESIGN / OPTIMIZATION"; }
+body[data-workflow="attribution"] .intro::before { content: "SEQUENCE ANALYSIS / BASE IMPORTANCE"; }
+body[data-workflow="mutagenesis"] .intro::before { content: "SEQUENCE ANALYSIS / MUTATION EFFECTS"; }
+body[data-workflow="training"] .intro::before { content: "MODEL DEVELOPMENT / TRAINING"; }
+body[data-workflow="fine-tuning"] .intro::before { content: "MODEL DEVELOPMENT / FINE-TUNING"; }
+body[data-workflow="model-zoo"] .intro::before { content: "MODEL MANAGEMENT / MODEL ZOO"; }
+body[data-workflow="training"] .intro.job-progress::before { content: "MODEL DEVELOPMENT / TRAINING PROGRESS"; }
+body[data-workflow="training"] .intro.job-installation::before { content: "MODEL MANAGEMENT / INSTALLATION PROGRESS"; }
+body[data-workflow="benchmark"] .intro::before { content: "MODEL EVALUATION / BENCHMARKING"; }
+body[data-workflow="model-comparison"] .intro::before { content: "MODEL EVALUATION / COMPARISON"; }
+body[data-workflow="models"] .intro::before { content: "MODEL EVALUATION / MODEL DETAILS"; }
+body[data-workflow="tracks"] .intro::before { content: "DATA ANALYSIS / SIGNAL TRACKS"; }
+body[data-workflow="experiments"] .intro::before { content: "WORKSPACE / EXPERIMENT HISTORY"; }
+body[data-workflow="experiments"] .intro.saved-experiment::before { content: "WORKSPACE / SAVED RESULTS"; }
 
 /* Surface hierarchy, generous controls, and readable scientific detail. */
 .layout { grid-template-columns: minmax(320px, .9fr) minmax(0, 1.25fr); gap: 24px; }

@@ -1,4 +1,4 @@
-body[data-workflow="account"] .intro::before { content: "YOUR ACCOUNT / PERSONAL SETTINGS"; }
+body[data-workflow="account"] .intro::before { content: "ACCOUNT / PROFILE SETTINGS"; }
 .settings-layout { display: grid; grid-template-columns: 265px minmax(0, 1fr); gap: 24px; align-items: start; }
 .profile-overview { text-align: center; padding: 30px 20px; }
 .avatar.profile-avatar { width: 82px; height: 82px; border-radius: 25px; font-size: 30px; border: 1px solid #d0dfb9; background: linear-gradient(145deg, #eef5dc, #d4e7b5); }

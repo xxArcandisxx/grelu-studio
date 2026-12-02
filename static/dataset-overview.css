@@ -1,4 +1,4 @@
-body[data-workflow="dataset"] .intro::before { content: "RESEARCH / DATASET EXPLORATION"; }
+body[data-workflow="dataset"] .intro::before { content: "DATA EXPLORATION / DATASET OVERVIEW"; }
 body[data-workflow="dataset"] main { max-width: none; }
 .layout.dataset-layout { grid-template-columns: minmax(320px, .9fr) minmax(0, 1.25fr); gap: 22px; }
 .layout.dataset-layout.result-stack-layout { grid-template-columns: minmax(0, 1fr); }

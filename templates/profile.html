@@ -15,12 +15,6 @@
 <h2>{{ current_user.name }}</h2>
 <p class="profile-email">{{ current_user.email }}</p>
 <span class="result-badge">Active account</span>
-<nav class="settings-nav" aria-label="Account settings">
-<a href="#profile-picture"><span aria-hidden="true">◉</span> Profile picture <span aria-hidden="true">↗</span></a>
-<a href="#profile-name"><span aria-hidden="true">✎</span> Display name <span aria-hidden="true">↗</span></a>
-<a href="#profile-email"><span aria-hidden="true">✉</span> Email address <span aria-hidden="true">↗</span></a>
-<a href="#profile-password"><span aria-hidden="true">⌘</span> Password <span aria-hidden="true">↗</span></a>
-</nav>
 <a class="button quiet" href="/variants">Back to the workbench →</a>
 <form method="post" action="{{ url_for('accounts.account', page='logout') }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -28,7 +22,6 @@
 </form>
 </aside>
 
-<div class="settings-sections">
 <section class="panel settings-section" id="profile-picture" aria-labelledby="picture-title">
 <div class="settings-heading"><span class="settings-number" aria-hidden="true">01</span><div><h2 id="picture-title">Profile picture</h2><p>Add a personal touch to your workspace.</p></div></div>
 <form method="post" enctype="multipart/form-data" class="picture-form">
@@ -65,6 +58,6 @@
 <p class="model-help">Use 10–256 characters. Saving signs out your other sessions; this one stays signed in.</p>
 <div class="actions"><button type="submit">Update password</button></div></form>
 </section>
-</div></div>
+</div>
 {% endblock %}
 {% block scripts %}<script defer src="{{ url_for('static', filename='account-settings.js') }}"></script>{% endblock %}

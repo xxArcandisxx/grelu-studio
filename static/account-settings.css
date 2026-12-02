@@ -1,21 +1,19 @@
 body[data-workflow="account"] .intro::before { content: "ACCOUNT / PROFILE SETTINGS"; }
-.settings-layout { display: grid; grid-template-columns: 265px minmax(0, 1fr); gap: 24px; align-items: start; }
-.profile-overview { text-align: center; padding: 30px 20px; }
+.settings-layout { display: grid; grid-template-columns: 265px minmax(0, 1fr); grid-template-areas: "overview picture" "name name" "email email" "password password"; gap: 20px 24px; align-items: start; }
+.profile-overview { grid-area: overview; text-align: center; padding: 30px 20px; }
 .avatar.profile-avatar { width: 82px; height: 82px; border-radius: 25px; font-size: 30px; border: 1px solid #d0dfb9; background: linear-gradient(145deg, #eef5dc, #d4e7b5); }
 .profile-overview > .profile-avatar { margin: 0 auto 19px; }
 .profile-overview h2 { border: 0; padding: 0; font-size: 21px; line-height: 1.4; overflow-wrap: anywhere; }
 .profile-overview h2::before { display: none; }
 .profile-email { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; margin: 7px 0 17px; }
-.profile-overview .result-badge { display: inline-block; }
-.settings-nav { display: grid; gap: 7px; border-block: 1px solid var(--border); padding: 18px 0; margin: 25px 0; text-align: left; }
-.settings-nav a { display: flex; gap: 10px; align-items: center; padding: 11px 10px; border-radius: 8px; font-size: 12px; color: #44603c; text-decoration: none; }
-.settings-nav a:hover { background: #edf3e2; }
-.settings-nav a > span:first-child { font-size: 17px; width: 20px; text-align: center; }
-.settings-nav a > span:last-child { margin-left: auto; opacity: .5; }
+.profile-overview .result-badge { display: inline-block; margin-bottom: 20px; }
 .profile-overview > .button, .profile-overview form button { width: 100%; font-size: 11px; }
 .profile-overview form { margin-top: 10px; }
-.settings-sections { display: grid; gap: 20px; min-width: 0; }
-.settings-section { scroll-margin-top: 90px; }
+.settings-section { min-width: 0; scroll-margin-top: 90px; }
+#profile-picture { grid-area: picture; }
+#profile-name { grid-area: name; }
+#profile-email { grid-area: email; }
+#profile-password { grid-area: password; }
 .settings-heading { display: flex; gap: 13px; align-items: start; padding-bottom: 20px; border-bottom: 1px solid #e6ecdf; }
 .settings-number { display: grid; place-items: center; flex: 0 0 33px; height: 33px; background: #edf3e2; border: 1px solid #d8e5c8; border-radius: 10px; font-size: 10px; color: #648047; }
 .settings-heading h2 { font-size: 16px; margin-bottom: 5px; }
@@ -35,5 +33,5 @@ body[data-workflow="account"] .intro::before { content: "ACCOUNT / PROFILE SETTI
 .remove-picture-form button { min-height: 34px; padding: 7px 12px; font-size: 11px; }
 .settings-success, .form-error { margin-bottom: 20px; }
 @media (max-width: 1200px) { .settings-layout { grid-template-columns: 220px minmax(0, 1fr); gap: 18px; } .profile-overview { padding: 25px 16px; } }
-@media (max-width: 1000px) { .settings-layout { grid-template-columns: minmax(0, 1fr); } .profile-overview { text-align: left; } .profile-overview > .profile-avatar { margin: 0 0 16px; } .settings-nav { grid-template-columns: 1fr 1fr; } .profile-overview > .button, .profile-overview form button { width: auto; } }
-@media (max-width: 420px) { .settings-nav { grid-template-columns: 1fr; } .picture-picker { align-items: start; gap: 12px; } .picture-picker .profile-avatar, .profile-picture-preview { width: 56px; height: 56px; border-radius: 17px; } .settings-section .form-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .settings-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "overview" "picture" "name" "email" "password"; } .profile-overview { text-align: left; } .profile-overview > .profile-avatar { margin: 0 0 16px; } .profile-overview > .button, .profile-overview form button { width: auto; } }
+@media (max-width: 420px) { .picture-picker { align-items: start; gap: 12px; } .picture-picker .profile-avatar, .profile-picture-preview { width: 56px; height: 56px; border-radius: 17px; } .settings-section .form-grid { grid-template-columns: 1fr; } }

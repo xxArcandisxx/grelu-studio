@@ -21,7 +21,7 @@
 
 Pages visited: **0**. Pages deferred: **all S1 pages**. Viewports tested: **none**. Browser screenshots: **none**. Browser console/network visibility: **unavailable**.
 
-The source-only preparation used [CODEBASE_FEATURE_INVENTORY.md](../../../../CODEBASE_FEATURE_INVENTORY.md), [FEATURE_DATASET_MAPPING.md](../../../../FEATURE_DATASET_MAPPING.md), [MANUAL_BROWSER_TEST_PLAN.md](../../../../MANUAL_BROWSER_TEST_PLAN.md), and [GAPS_AND_RECOMMENDATIONS.md](../../../../GAPS_AND_RECOMMENDATIONS.md). Source inspection does not count as browser PASS evidence.
+The source-only preparation used [CODEBASE_FEATURE_INVENTORY.md](../../../../Md_files/CODEBASE_FEATURE_INVENTORY.md), [FEATURE_DATASET_MAPPING.md](../../../../Md_files/FEATURE_DATASET_MAPPING.md), [MANUAL_BROWSER_TEST_PLAN.md](../../../../Md_files/MANUAL_BROWSER_TEST_PLAN.md), and [GAPS_AND_RECOMMENDATIONS.md](../../../../Md_files/GAPS_AND_RECOMMENDATIONS.md). Source inspection does not count as browser PASS evidence.
 
 ## Safety outcome
 

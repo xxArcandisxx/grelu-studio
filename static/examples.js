@@ -49,6 +49,16 @@
         } else {
           const data = await response.json();
           if (!stillCurrent()) return;
+          if (workflow === 'multi-allelic') {
+            const model = control(form, 'model');
+            const compatible = Array.isArray(data.compatible_model_keys) ? data.compatible_model_keys : [data.fields.model];
+            const options = model ? [...model.options].filter(item => !item.disabled && !item.closest('optgroup')?.disabled) : [];
+            const preferred = [model?.value, data.fields.model, ...compatible];
+            const option = preferred.filter(key => compatible.includes(key)).map(key => options.find(item => item.value === key)).find(Boolean);
+            if (!option) throw new Error('The GM12878 model list has changed. Refresh this page and try Load example again.');
+            data.fields.model = option.value;
+          }
+          form.dispatchEvent(new Event('grelu-example-loaded'));
           form.querySelectorAll('input[type="file"]').forEach(input=>{input.value='';});
           form.querySelectorAll('.upload-summary').forEach(node=>node.remove());
           for (const [name,value] of Object.entries(data.fields)) {

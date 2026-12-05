@@ -2,11 +2,11 @@
 import random
 from tempfile import TemporaryDirectory
 
-from flask import Blueprint, abort, make_response, render_template, request
+from flask import Blueprint, abort, jsonify, make_response, render_template, request
 
 from studio_services import length_error
 from core.model_lengths import required_length
-from variant_views import MODES, comparisons, validate_pairs
+from variant_views import MODES, comparisons, validate_pairs, build_two_mutations, interaction_scores
 
 workbench = Blueprint("workbench", __name__)
 TITLES = {"qc": "Sequence QC", "models": "Model Inspector"}
@@ -30,6 +30,20 @@ def quality_report(records, length):
     return report
 
 
+@workbench.route('/multi-allelic/preview', methods=['POST'])
+def preview_combinations():
+    from lab_views import check_csrf
+    from core.dna_inputs import parse_single
+    check_csrf()
+    try:
+        reference = parse_single(request.form.get('fasta', ''), 'reference')
+        mutations = [{key: request.form.get(f'{letter}_{key}', '') for key in ('position', 'ref', 'alt')}
+                     for letter in ('a', 'b')]
+        return jsonify(records=build_two_mutations(reference, *mutations))
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+
+
 @workbench.route("/<mode>", methods=["GET", "POST"])
 def analyze(mode):
     from studio_web import MODELS, PROVENANCE, inference_lock, model_choices, parse_sequence, resolve_model
@@ -41,9 +55,14 @@ def analyze(mode):
     model = resolve_model(selected)
     fasta = request.form.get("fasta", "")
     shuffle = "shuffle" in request.form
+    analysis_mode = request.form.get('analysis_mode', 'manual') if mode == 'multi-allelic' else 'manual'
+    mutations = {key: request.form.get(key, '') for key in ('a_position', 'a_ref', 'a_alt', 'b_position', 'b_ref', 'b_alt')}
+    preview = None
     columns, rows, result, error, status = [], [], None, None, 200
     if request.method == "POST":
         try:
+            if analysis_mode not in ('manual', 'builder'):
+                raise ValueError('Choose a valid analysis mode.')
             if model is None:
                 raise ValueError("Choose an available model.")
             spec = MODELS[model]
@@ -65,10 +84,21 @@ def analyze(mode):
                     else:
                         fasta = "\n".join(f">example_{i}\n" + "".join(rng.choices("ACGT", k=length))
                                           for i in range(1, 4))
-                records = parse_batch(fasta, parse_sequence)
+                if analysis_mode == 'builder':
+                    from core.dna_inputs import parse_single
+                    reference = parse_single(fasta, 'reference')
+                    records = build_two_mutations(reference,
+                        {'position': mutations['a_position'], 'ref': mutations['a_ref'], 'alt': mutations['a_alt']},
+                        {'position': mutations['b_position'], 'ref': mutations['b_ref'], 'alt': mutations['b_alt']})
+                else:
+                    records = parse_batch(fasta, parse_sequence)
                 checks = quality_report(records, length)
             provenance = PROVENANCE[model]
-            if mode == "qc":
+            if analysis_mode == 'builder' and request.form.get('action') == 'preview':
+                if any(not item['matches_model_length'] for item in checks):
+                    raise ValueError(length_error(length, records))
+                preview = records
+            elif mode == "qc":
                 result = {"model": provenance, "records": checks}
                 columns = ["Record", "Length", "GC", "Unknown bases", "Window"]
                 rows = [[item["id"], item["length"], "—" if item["gc_content"] is None
@@ -131,21 +161,33 @@ def analyze(mode):
                             columns.insert(0, "Rank")
                             for row, item in zip(rows, effects, strict=True):
                                 row.insert(0, item["rank_within_track"])
+                        if analysis_mode == 'builder':
+                            if [p['id'] for p in result['results']['predictions']] != [r['id'] for r in records]:
+                                raise ValueError('Prediction sequence order does not match the generated combinations.')
+                            effects = interaction_scores(result['results']['predictions'])
+                            result['results']['interactions'] = effects
+                            result['analysis_mode'] = 'builder'
+                            result['mutations'] = mutations
+                            result['interpretation'] = ('Interaction is the combined effect minus the additive expectation on the model output scale; it is not evidence of biological epistasis or statistical significance.')
+                            columns = ['Track', 'Reference', 'A', 'B', 'A+B', 'Delta A', 'Delta B', 'Combined delta', 'Expected additive', 'Interaction']
+                            keys = ['track', 'reference_score', 'a_score', 'b_score', 'ab_score', 'delta_a', 'delta_b', 'delta_ab', 'expected_ab', 'interaction_ab']
+                            rows = [[item[key] if key == 'track' else f'{item[key]:.6g}' for key in keys] for item in effects]
         except ValueError as exc:
-            error, status = str(exc), 400
+            result, error, status = None, str(exc), 400
         except RuntimeError as exc:
-            error, status = str(exc), 500
+            result, error, status = None, str(exc), 500
     if result is not None:
         result["selected_model"] = selected
         result["actual_model"] = choices["local"][model]
         from experiment_store import save_experiment
         result["saved_run_id"] = save_experiment(TITLES[mode], mode, result, request.path,
-            {"model": selected, "fasta": fasta, "shuffle": shuffle},
+            {"model": selected, "fasta": fasta, "shuffle": shuffle, **({'analysis_mode': analysis_mode, **mutations} if mode == 'multi-allelic' else {})},
             {"tables": [{"title": "Analysis results", "headings": columns, "rows": rows}]})
     response = make_response(render_template("analysis.html", mode=mode, title=TITLES[mode],
                             choices=choices, selected=selected, fasta=fasta, shuffle=shuffle,
                             variant_help=MODES[mode][1] if mode in MODES else None,
-                            result=result, columns=columns, rows=rows, error=error), status)
+                            result=result, columns=columns, rows=rows, error=error,
+                            analysis_mode=analysis_mode, mutations=mutations, preview=preview), status)
     response.headers["Cache-Control"] = "no-store"
     return response
 

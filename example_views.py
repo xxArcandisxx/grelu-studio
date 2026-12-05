@@ -10,6 +10,8 @@ from flask import Blueprint, abort, jsonify, make_response, request, send_file
 
 examples = Blueprint('examples', __name__)
 ROOT = Path(__file__).resolve().parent
+# Verified GM12878 DNase checkpoint identity from the existing startup model.
+GM12878_CHECKPOINT_SHA256 = 'f266b296f49b4e97e3ac52e94594da0aaae1d467778ea58b421e1ee7c4482bea'
 WORKFLOWS = {'variants','qc','models','allele-specific','prioritize','multi-allelic',
     'design','batch-variants','mutagenesis','attribution','training','fine-tuning','motifs',
     'pwm-scan','motif-simulation','model-comparison','benchmark','tracks','dataset','saturation','model-zoo'}
@@ -116,6 +118,41 @@ def build_example(workflow, query):
         content = json.dumps({'repo':repo,'revision':revision or 'Resolve published revision when installing'},indent=2)+'\n'
         files = [_file('model-zoo-selection.json',content,'application/json')]
         message = 'Example configuration loaded. No model has been downloaded or installed.'
+    elif workflow == 'multi-allelic':
+        from core.dna_inputs import parse_single
+        from variant_views import build_two_mutations
+        from studio_web import PROVENANCE
+        analysis_mode = query.get('analysis_mode', 'manual')
+        if analysis_mode not in ('manual', 'builder'):
+            raise ValueError('Choose a valid multi-allelic analysis mode.')
+        # Refresh registrations before looking up the exact pretrained identity.
+        resolve_model(query.get('model', 'demo'))
+        repo = 'Genentech/GM12878_dnase-model'
+        candidates = [key for key, spec in list(MODELS.items())
+                      if spec.get('source') == 'checkpoint' and spec.get('seq_len') == 2114
+                      and (PROVENANCE.get(key, {}).get('model_id') == repo
+                           or PROVENANCE.get(key, {}).get('checkpoint_sha256') == GM12878_CHECKPOINT_SHA256)
+                      and resolve_model(key) == key]
+        if not candidates:
+            raise ValueError('No verified Genentech GM12878 DNase model is available. Configure the verified checkpoint or install the model in Model Zoo to use this 2,114-bp example.')
+        model = query.get('model') if query.get('model') in candidates else sorted(candidates)[0]
+        path = ROOT / 'datasets/gm12878/derived-tests/seed.fasta'
+        if not path.is_file():
+            raise ValueError('The GM12878 reference example file is unavailable.')
+        reference = parse_single(path.read_text(), 'example reference')
+        if len(reference) != 2114 or reference[1057] != 'A' or reference[1060] != 'C':
+            raise ValueError('The GM12878 reference example does not match the expected length and mutation bases.')
+        mutations = [{'position': '1058', 'ref': 'A', 'alt': 'C'},
+                     {'position': '1061', 'ref': 'C', 'alt': 'T'}]
+        records = build_two_mutations(reference, *mutations)
+        rows = records if analysis_mode == 'manual' else records[:1]
+        content = _fasta([(record['id'], record['sequence']) for record in rows])
+        fields = {'model': model, 'fasta': content}
+        if analysis_mode == 'builder':
+            fields.update({f'{letter}_{key}': value for letter, mutation in zip(('a', 'b'), mutations)
+                           for key, value in mutation.items()})
+        files = [_file('gm12878-multi-allelic-2114bp.fasta', content)]
+        message = 'Genentech GM12878 DNase example loaded. This example requires the selected 2,114-bp pretrained model; review the inputs before running.'
     else:
         model = resolve_model(query.get('model','demo'))
         if model is None:
@@ -165,6 +202,9 @@ def build_example(workflow, query):
             fields = {'reference':ref,'alternate':alt}
             files = [_file(f'reference-{length}bp.fasta',ref),_file(f'alternate-{length}bp.fasta',alt)]
         elif workflow in {'predict','qc','allele-specific','prioritize','multi-allelic'}:
+            analysis_mode = query.get('analysis_mode', 'manual') if workflow == 'multi-allelic' else 'manual'
+            if analysis_mode not in ('manual', 'builder'):
+                raise ValueError('Choose a valid multi-allelic analysis mode.')
             names = {'predict':'06_Sequence_Prediction_three_records.fasta',
                      'allele-specific':'02_Allele_Specific_Regulation_two_haplotypes.fasta',
                      'prioritize':'03_Variant_Prioritization_reference_and_two_SNVs.fasta',
@@ -214,7 +254,10 @@ def build_example(workflow, query):
                 motif='TATAAA'[:min(length,6)]
                 fields.update(motif=motif,positions=str(min(max(1,center),max(1,length-len(motif)+1))),orientation='both',partner='',gaps='0',controls=True)
             files = [_file(f'{workflow}-{length}bp.fasta',content)]
-    return {'workflow':workflow,'fields':fields,'files':files,'message':message}
+    data = {'workflow':workflow,'fields':fields,'files':files,'message':message}
+    if workflow == 'multi-allelic':
+        data['compatible_model_keys'] = candidates
+    return data
 
 
 @examples.get('/api/examples/<workflow>')

@@ -3,23 +3,30 @@
 {% block content %}
 
 {% if mode == 'variants' %}{% include 'variant_nav.html' %}{% endif %}
-<div class="intro"><h1>{{ title }}</h1><p>{{ {'allele-specific':'Compare how two versions of DNA might behave differently.','prioritize':'Rank DNA changes by how strongly they might affect biological activity.','multi-allelic':'Explore the effects of individual and combined DNA changes.','qc':'Check DNA sequences for length, quality, and unknown bases.','models':'View a model\'s details, settings, and training information.'}.get(mode, '') }}</p></div>
-<div class="layout{% if mode == 'allele-specific' and result %} allele-specific-layout{% endif %}{% if mode in ('prioritize', 'multi-allelic') and result %} result-stack-layout{% endif %}"><aside class="panel"><h2>Inputs</h2>
+<div class="intro"><h1>{{ title }}</h1><p{% if mode == 'multi-allelic' %} id="combination-banner"{% endif %}>{{ {'allele-specific':'Compare how two versions of DNA might behave differently.','prioritize':'Rank DNA changes by how strongly they might affect biological activity.','multi-allelic':('Automatically combine DNA mutations and measure their predicted interaction effects.' if analysis_mode == 'builder' else 'Compare a reference DNA sequence with individually supplied alternate sequences.'),'qc':'Check DNA sequences for length, quality, and unknown bases.','models':'View a model\'s details, settings, and training information.'}.get(mode, '') }}</p></div>
+<div class="layout{% if mode == 'allele-specific' and result %} allele-specific-layout{% endif %}{% if (mode == 'multi-allelic' and analysis_mode == 'builder') or (mode in ('prioritize', 'multi-allelic') and result) %} result-stack-layout{% endif %}"{% if mode == 'multi-allelic' %} data-manual-results="{{ 'true' if result and result.analysis_mode != 'builder' else 'false' }}"{% endif %}><aside class="panel"><h2>Inputs</h2>
 <form method="post" enctype="multipart/form-data">
+{% if mode == 'multi-allelic' %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
+{% if mode == 'multi-allelic' %}<div class="field"><label for="analysis-mode">Analysis mode</label><select id="analysis-mode" name="analysis_mode"><option value="manual"{% if analysis_mode == 'manual' %} selected{% endif %}>Manual Alternate Comparison</option><option value="builder"{% if analysis_mode == 'builder' %} selected{% endif %}>Combination Builder</option></select></div>{% endif %}
 {% include 'model_select.html' %}
+<div id="manual-example">
 {% include 'example_controls.html' %}
+</div>
 {% if mode != 'models' %}
 <div class="field"><label for="fasta">DNA or FASTA</label></div><textarea id="fasta" name="fasta" placeholder="Paste DNA or up to 12 FASTA records" required>{{ fasta }}</textarea>
 <div class="field"><label for="file">Or upload FASTA</label><input id="file" name="file" type="file" accept=".fa,.fasta,.fna,.txt"></div>
 {% endif %}
-<div class="actions"><button>Run analysis</button></div>
+{% if mode == 'multi-allelic' %}<div id="mutation-fields"{% if analysis_mode != 'builder' %} hidden{% endif %}>{% for letter in ('a', 'b') %}<fieldset><legend>Mutation {{ letter|upper }}</legend>{% for field, label in [('position', 'Position (1-based)'), ('ref', 'Reference base'), ('alt', 'Alternate base')] %}{% set key = letter ~ '_' ~ field %}<div class="field"><label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" value="{{ mutations[key] }}" {% if field == 'position' %}inputmode="numeric" pattern="[0-9]+"{% else %}maxlength="1" pattern="[ACGTacgt]"{% endif %}></div>{% endfor %}</fieldset>{% endfor %}</div>{% endif %}
+<div class="actions">{% if mode == 'multi-allelic' %}<button type="button" id="preview-combinations"{% if analysis_mode != 'builder' %} hidden{% endif %}>Preview Combinations</button>{% endif %}<button id="analysis-submit">{{ 'Run Interaction Analysis' if analysis_mode == 'builder' else 'Run analysis' }}</button></div>
 {% if error %}<p id="status" role="alert">{{ error }}</p>{% endif %}
 </form></aside>
-<section class="panel results"><h2>Results</h2>
+<section class="panel results"><h2{% if mode == 'multi-allelic' and result and result.analysis_mode == 'builder' %} id="interaction-results" data-run-id="{{ result.saved_run_id }}"{% endif %}>{{ 'Interaction Analysis Results' if mode == 'multi-allelic' and result and result.analysis_mode == 'builder' else 'Results' }}</h2>{% if mode == 'multi-allelic' %}<div id="live-preview" aria-live="polite" hidden></div>{% endif %}<div id="analysis-results-content">
+{% if preview %}<div id="saved-preview"><h3>Generated combinations</h3>{% for record in preview %}<p><strong>{{ record.id }}</strong></p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ record.sequence }}</pre>{% endfor %}<button type="button" id="download-fasta">Download FASTA</button><script type="application/json" id="generated-sequences">{{ preview|tojson }}</script></div>{% endif %}
 {% if result %}
 {% include "saved_run_link.html" %}
 <p class="notice">{% if selected in choices.zoo %}Selected {{ selected }} · {% endif %}{{ 'Checked against' if mode == 'qc' else 'Model used' }} {{ result.actual_model }}</p>
 {% if mode == 'prioritize' %}<p>Ranked by absolute predicted score change within each output track.</p>{% endif %}
+{% if result.analysis_mode == 'builder' %}<p>2 variants · 4 sequences · {{ result.results.interactions|length }} output tracks</p><p>Interaction = combined effect − (effect A + effect B). Positive values exceed the additive expectation; negative values fall below it. Near-zero values suggest approximate additivity. These are model predictions, not calibrated probabilities, pathogenicity, or demonstrated biological epistasis.</p><h3>Expected and observed effects by track</h3>{% for item in result.results.interactions %}<p><strong>{{ item.track }}</strong> · Expected {{ '%.6g'|format(item.expected_ab) }} · Observed {{ '%.6g'|format(item.delta_ab) }}</p><div role="img" aria-label="Expected {{ item.expected_ab }}, observed {{ item.delta_ab }}"><meter min="{{ [item.expected_ab, item.delta_ab, 0]|min - 0.000001 }}" max="{{ [item.expected_ab, item.delta_ab, 0]|max + 0.000001 }}" value="{{ item.expected_ab }}">{{ item.expected_ab }}</meter> Expected <meter min="{{ [item.expected_ab, item.delta_ab, 0]|min - 0.000001 }}" max="{{ [item.expected_ab, item.delta_ab, 0]|max + 0.000001 }}" value="{{ item.delta_ab }}">{{ item.delta_ab }}</meter> Observed</div>{% endfor %}<button type="button" id="download-csv">Download CSV</button> <button type="button" id="download-fasta">Download FASTA</button><script type="application/json" id="generated-sequences">{{ result.inputs|tojson }}</script>{% endif %}
 {% if columns %}
 <div class="{% if mode == 'allele-specific' %}allele-specific-table{% else %}analysis-table-scroll{% endif %}"><table cellpadding="8"><thead><tr>{% for heading in columns %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
 <tbody>{% for row in rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
@@ -27,7 +34,6 @@
 {% if result.evidence or result.warnings %}<details><summary>Prediction diagnostics and model notes</summary><ul>{% for item in result.evidence %}<li>{{ item.name }} — {{ item.message }}</li>{% endfor %}{% for message in result.warnings %}<li>{{ message }}</li>{% endfor %}</ul></details>{% endif %}
 <div class="actions"><button type="button" id="download-record">Download JSON</button></div>
 <script type="application/json" id="run-record">{{ result|tojson }}</script>
-<script defer src="/static/analysis.js"></script>
-{% else %}<div class="empty"><strong>Ready when you are</strong><p>Choose a model and run an analysis to explore your results. {{ 'Inspect the model to see its metadata.' if mode == 'models' else 'You can start with a synthetic example.' }}</p></div>{% endif %}
+{% elif not preview %}<div class="empty"><strong>Ready when you are</strong><p>Choose a model and run an analysis to explore your results. {{ 'Inspect the model to see its metadata.' if mode == 'models' else 'You can start with a synthetic example.' }}</p></div>{% endif %}</div>
 </section></div>{% endblock %}
-{% block scripts %}{% endblock %}
+{% block scripts %}<script defer src="/static/analysis.js"></script>{% endblock %}

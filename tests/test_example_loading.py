@@ -57,6 +57,9 @@ class ExampleLoadingTests(unittest.TestCase):
                 self.assertNotIn('Download example files',response.text)
                 self.assertNotIn('name="example"',response.text)
                 self.assertIn('/static/examples.js',response.text)
+                if workflow == 'multi-allelic':
+                    self.assertEqual(self.client.get('/api/examples/multi-allelic').status_code, 400)
+                    continue
                 fields=self.example(workflow)['fields']
                 self.assertTrue(set(fields)<=parser.fields,(workflow,set(fields)-parser.fields))
 
@@ -65,6 +68,9 @@ class ExampleLoadingTests(unittest.TestCase):
              patch('lab_jobs.submit_job',side_effect=AssertionError('Loading samples must not start a job')):
             for workflow in sorted(WORKFLOWS):
                 with self.subTest(workflow=workflow):
+                    if workflow == 'multi-allelic':
+                        self.assertEqual(self.client.get('/api/examples/multi-allelic').status_code, 400)
+                        continue
                     example=self.example(workflow)
                     self.assertTrue(example['files'])
                     self.assertTrue(example['message'])
@@ -92,7 +98,7 @@ class ExampleLoadingTests(unittest.TestCase):
         with patch.dict(MODELS,{'fixture-human':{'source':'demo','seq_len':2114,'n_tasks':1}}), \
              patch.dict(PROVENANCE,{'fixture-human':{'model_id':'Fixture model'}}):
             for selection,length in [('demo',200),('fixture-human',2114)]:
-                for workflow in ('qc','allele-specific','prioritize','multi-allelic'):
+                for workflow in ('qc','allele-specific','prioritize'):
                     data=self.example(workflow,model=selection)
                     rows=parse_batch(data['fields']['fasta'],parse_sequence)
                     self.assertTrue(all(len(row['sequence'])==length for row in rows))

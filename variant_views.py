@@ -1,4 +1,6 @@
 """Compare user-supplied, aligned regulatory sequence windows."""
+import math
+from numbers import Real
 MODES = {
     "allele-specific": (
         "Allele-Specific Regulation",
@@ -94,11 +96,17 @@ def build_two_mutations(reference, mutation_a, mutation_b):
 
 def interaction_scores(predictions):
     """Calculate effects on each prediction track without rounding."""
-    if len(predictions) != 4:
+    if not isinstance(predictions, (list, tuple)) or len(predictions) != 4:
         raise ValueError('Exactly four predictions are required.')
+    if any(not isinstance(prediction, dict) or not isinstance(prediction.get('scores'), dict)
+           or not prediction['scores'] for prediction in predictions):
+        raise ValueError('Each prediction must include output-track scores.')
     score_sets = [prediction['scores'] for prediction in predictions]
     if any(set(scores) != set(score_sets[0]) for scores in score_sets[1:]):
         raise ValueError('Prediction tracks do not match.')
+    if any(isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value)
+           for scores in score_sets for value in scores.values()):
+        raise ValueError('Prediction scores must be finite numbers.')
     output = []
     for track in score_sets[0]:
         ref, a, b, ab = (scores[track] for scores in score_sets)

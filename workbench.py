@@ -136,6 +136,14 @@ def analyze(mode):
                     result["model"].pop("path", None)
                     result["inputs"] = records
                     result["settings"] = {"n_shuffles": params["n_shuffles"], "track_bins": 100, "seed": 0}
+                    if analysis_mode == 'builder':
+                        predictions = result['results'].get('predictions')
+                        interaction_effects = interaction_scores(predictions)
+                        if [p.get('id') for p in predictions] != [r['id'] for r in records]:
+                            raise ValueError('Prediction sequence order does not match the generated combinations.')
+                        interaction_scores([{'scores': p.get('reverse_complement_scores')} for p in predictions])
+                        if any(set(p['scores']) != set(p['reverse_complement_scores']) for p in predictions):
+                            raise ValueError('Forward and reverse-complement prediction tracks do not match.')
                     columns = ["Record", "Track", "Score", "Reverse-complement score", "GC content"]
                     if mode == "predict" and shuffle:
                         columns += ["Shuffle mean", "Score − shuffle mean"]
@@ -162,9 +170,7 @@ def analyze(mode):
                             for row, item in zip(rows, effects, strict=True):
                                 row.insert(0, item["rank_within_track"])
                         if analysis_mode == 'builder':
-                            if [p['id'] for p in result['results']['predictions']] != [r['id'] for r in records]:
-                                raise ValueError('Prediction sequence order does not match the generated combinations.')
-                            effects = interaction_scores(result['results']['predictions'])
+                            effects = interaction_effects
                             result['results']['interactions'] = effects
                             result['analysis_mode'] = 'builder'
                             result['mutations'] = mutations

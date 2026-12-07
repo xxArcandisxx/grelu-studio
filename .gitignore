@@ -53,3 +53,6 @@ datasets/gm12878/biological/source/
 datasets/gm12878/biological/dnase.csv
 datasets/gm12878/biological/dsqtl.csv
 datasets/gm12878/biological/website-inputs/
+
+#use-and-throw folders
+prompts/

@@ -56,3 +56,6 @@ datasets/gm12878/biological/website-inputs/
 
 #use-and-throw folders
 prompts/
+
+# Bundled synthetic My Genomes demo (2,540 bp; not a user genome).
+!static/examples/grelu_custom_genome_browser_test.fa

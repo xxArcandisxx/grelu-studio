@@ -98,6 +98,14 @@ def run(mode):
     title, description = PAGES[mode]
     sample = request.form.get("text", "")
     kind = request.form.get("kind", "fasta" if mode == "dataset" else "regression")
+    from core.genomic_forms import reference_context
+    genomic_context = reference_context() if mode == 'dataset' else {}
+    genomic_provenance = None
+    if mode == 'dataset':
+        from core.genomic_forms import uploaded_region_prefill
+        prefill = uploaded_region_prefill() if request.method == 'GET' else None
+        if prefill:
+            sample = prefill['text']; kind = 'bed'; genomic_context['reference_id'] = prefill['reference_id']
     result, tables, error, status = None, [], None, 200
     if request.method == "POST":
         try:
@@ -107,23 +115,36 @@ def run(mode):
                 if mode == "dataset":
                     kind = "fasta"
             elif upload and upload.filename:
-                sample = upload.read().decode("utf-8-sig")
+                if mode == 'dataset' and kind == 'bed':
+                    from core.genomic_forms import read_upload
+                    sample = read_upload(upload)
+                else:
+                    sample = upload.read().decode("utf-8-sig")
             if mode == "benchmark":
                 result, tables = benchmark(sample, kind)
             elif mode == "dataset":
-                result, tables = dataset_overview(sample, kind)
+                if kind == 'bed':
+                    from core.genomic_forms import bed_text
+                    normalized, genomic_provenance = bed_text(genomic_context['reference_id'], sample)
+                    result, tables = dataset_overview(normalized, 'fasta')
+                else:
+                    result, tables = dataset_overview(sample, kind)
             else:
                 result, tables = track_analysis(sample)
             result["analysis"] = mode
         except (ValueError, csv.Error, UnicodeError) as exc:
             error, status = str(exc), 400
     if result is not None:
+        genomic_form = {}
+        if genomic_provenance:
+            result['genomic_provenance'] = genomic_provenance
+            genomic_form['reference_genome'] = genomic_context['reference_id']
         from experiment_store import save_experiment
         result["saved_run_id"] = save_experiment(title, mode, result, request.path,
-            {"text": sample, "kind": kind}, {"tables": [
+            {"text": sample, "kind": kind, **genomic_form}, {"tables": [
                 {"title": name, "headings": headings, "rows": list(rows)} for name, headings, rows in tables]})
     page = render_template("research.html", mode=mode, title=title, description=description,
-                           sample=sample, kind=kind, result=result, tables=tables, error=error)
+                           sample=sample, kind=kind, result=result, tables=tables, error=error, input_type=kind, **genomic_context)
     response = make_response(page, status)
     response.headers["Cache-Control"] = "no-store"
     return response

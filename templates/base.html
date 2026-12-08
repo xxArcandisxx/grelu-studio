@@ -31,4 +31,6 @@
 </div>
 {% include 'experiment_name_dialog.html' %}
 {% block scripts %}{% endblock %}
+<script defer src="{{ url_for('static', filename='coordinate-input.js') }}"></script>
+<script defer src="{{ url_for('static', filename='uploaded-region.js') }}"></script>
 </body></html>

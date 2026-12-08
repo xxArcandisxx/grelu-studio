@@ -80,7 +80,7 @@ class BuilderTests(unittest.TestCase):
         modules = {'flask': flask, 'studio_web': studio, 'studio_services': services, 'experiment_store': store, 'engine': engine, 'lab_views': lab}
         form = {'model': 'demo', 'analysis_mode': 'builder', 'fasta': 'ACGTACGTACGT',
                 'a_position': '3', 'a_ref': 'G', 'a_alt': 'T', 'b_position': '8', 'b_ref': 'T', 'b_alt': 'A'}
-        with patch.dict(sys.modules, modules):
+        with patch.dict(sys.modules, modules), patch('core.genomic_forms.reference_context', return_value={'reference_choices': {}, 'reference_id': 'synthetic'}):
             sys.modules.pop('workbench', None)
             workbench = importlib.import_module('workbench')
             with patch.object(workbench, 'required_length', return_value=12):

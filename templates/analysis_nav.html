@@ -5,9 +5,9 @@
 <a href="/research/{{ key }}"{% if mode|default('') == key %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">{{ icon }}</span>{{ label }}<span class="nav-arrow">↗</span></a>
 {%- endmacro %}
 <nav class="primary" aria-label="Analysis workflows">
-<details class="nav-group"{% if mode|default('') in ('variants','allele-specific','prioritize','multi-allelic','batch-variants','qc','saturation') %} open{% endif %}>
+<details class="nav-group"{% if mode|default('') in ('variants','allele-specific','prioritize','multi-allelic','batch-variants','qc','saturation','genomic-input','my-genomes','genome-workspace') %} open{% endif %}>
 <summary><span aria-hidden="true">⌘</span> DNA Analysis</summary>
-{% for key,icon,label in [('variants','⌘','Predicted Regulatory Effects'),('allele-specific','◈','Allele-Specific Regulation'),('prioritize','↗','Variant Prioritization'),('multi-allelic','⊕','Multi-Allelic & Combinatorial'),('batch-variants','▦','Batch Variant Analysis'),('qc','✓','Sequence QC'),('saturation','▥','Saturation Mutagenesis')] %}{{ nav_link(key,icon,label) }}{% endfor %}
+{% for key,icon,label in [('variants','⌘','Predicted Regulatory Effects'),('allele-specific','◈','Allele-Specific Regulation'),('prioritize','↗','Variant Prioritization'),('multi-allelic','⊕','Multi-Allelic & Combinatorial'),('batch-variants','▦','Batch Variant Analysis'),('qc','✓','Sequence QC'),('saturation','▥','Saturation Mutagenesis'),('genome-workspace','⌁','Genome Workspace')] %}{{ nav_link(key,icon,label) }}{% endfor %}
 </details>
 <details class="nav-group"{% if mode|default('') in ('motifs','pwm-scan','motif-simulation','design','attribution','mutagenesis') %} open{% endif %}>
 <summary><span aria-hidden="true">⌬</span> Motifs &amp; Sequence Design</summary>

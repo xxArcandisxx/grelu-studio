@@ -64,7 +64,7 @@ def _metadata(payload,created):
         python=platform.python_version(),versions=versions,models=models,
         version_scope='Installed versions at snapshot save; original computation provenance remains in payload.',
         payload_sha256=_fingerprint(payload),
-        genome_assembly=payload.get('assembly') or model.get('train_genome'),
+        genome_assembly=(payload.get('genomic_provenance') or {}).get('reference', {}).get('assembly') or payload.get('assembly') or model.get('train_genome'),
         random_seed=settings.get('seed'),
         input_sha256=_fingerprint(inputs) if inputs is not None else None,
         raw_tensor_policy='Stored result snapshot, not a raw inference-tensor/checkpoint archive.',
@@ -107,6 +107,8 @@ def current_owner():
 def claim_guest(token, user_id):
     if not token:
         return
+    from genome_store import claim_genomes
+    claim_genomes('guest:'+token, f'user:{user_id}')
     db = database()
     try:
         db.execute('INSERT OR REPLACE INTO owner_aliases VALUES (?,?)',('guest:'+token,f'user:{user_id}'))

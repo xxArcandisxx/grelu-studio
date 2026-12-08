@@ -8,9 +8,10 @@
 {% if mode == 'dataset' %}
 <div class="dataset-input-grid">
 <div class="dataset-source">
-<label for="kind">Input format</label><select id="kind" name="kind"><option value="fasta"{% if kind == 'fasta' %} selected{% endif %}>FASTA or plain DNA</option><option value="csv"{% if kind == 'csv' %} selected{% endif %}>Labeled CSV · sequence,label</option></select>
+<label for="kind">Input format</label><select id="kind" name="kind"><option value="fasta"{% if kind == 'fasta' %} selected{% endif %}>FASTA or plain DNA</option><option value="csv"{% if kind == 'csv' %} selected{% endif %}>Labeled CSV · sequence,label</option>{% if mode == 'dataset' %}<option value="bed"{% if kind == 'bed' %} selected{% endif %}>BED (multiple intervals)</option>{% endif %}</select>
 {% include 'example_controls.html' %}
 </div>
+{% if mode == 'dataset' %}{% include 'genomic_controls.html' %}{% endif %}
 <div class="dataset-editor"><label for="text">Dataset</label><textarea id="text" name="text" spellcheck="false" rows="7" placeholder="Paste FASTA, DNA, or sequence,label CSV" required>{{ sample }}</textarea></div>
 <div class="dataset-source">
 <div class="field"><label for="file">Or upload a file</label></div><input id="file" name="file" type="file" accept=".fa,.fasta,.fna,.csv,.txt">
@@ -33,7 +34,7 @@
 </form></aside>
 <section class="panel results"><h2>Results</h2>
 {% if result %}
-{% include "saved_run_link.html" %}
+{% include "saved_run_link.html" %}{% include "genomic_result.html" %}
 {% if mode == 'dataset' %}
 <div class="metrics dataset-metrics">{% for label,value in result.metrics.items() %}<div>{{ label }}<strong>{{ '{:,}'.format(value) }}</strong></div>{% endfor %}</div>
 <div class="dataset-notes">{% for note in result.warnings %}<p class="notice">{{ note }}</p>{% endfor %}</div>

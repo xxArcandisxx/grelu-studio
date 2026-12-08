@@ -1,0 +1,7 @@
+<div data-uploaded-region hidden>
+<p class="model-help">Uploaded genome · <a href="/genome-workspace">manage genomes</a>. Choose coordinates or paste/upload BED below.</p>
+<label for="uploaded-contig">Chromosome / contig</label><select id="uploaded-contig"></select>
+<div class="form-grid"><div><label for="uploaded-start">Start (0-based)</label><input id="uploaded-start" type="number" min="0" value="0"></div><div><label for="uploaded-end">End (exclusive)</label><input id="uploaded-end" type="number" min="1"></div></div>
+<label for="uploaded-strand">Strand</label><select id="uploaded-strand"><option value="+">Forward (+)</option><option value="-">Reverse complement (−)</option><option value=".">Unspecified</option></select>
+<button type="button" data-use-uploaded-region>Use region</button><p class="model-help" data-uploaded-status role="status"></p>
+</div>

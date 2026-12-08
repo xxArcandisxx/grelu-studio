@@ -1,0 +1,11 @@
+<div class="layout genome-layout"><aside class="panel"><h2>Upload reference genome</h2>
+<form action="{{ url_for('my_genomes.page') }}" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="genome-name">Genome name</label><input id="genome-name" name="genome_name" maxlength="100" required value="{{ genome_name|default('') }}">
+<label for="genome-file">Reference FASTA</label><input id="genome-file" data-max-bytes="{{ limits.MAX_UPLOAD_BYTES }}" type="file" name="genome_file" accept=".fa,.fasta,.fna" required>
+<div class="example-controls"><button type="button" class="quiet" data-load-genome-example="{{ url_for('my_genomes.example') }}">Load example</button></div>
+{% set existing_example = example_info|default({}) %}
+<p class="model-help example-status" id="genome-example-status" role="status" aria-live="polite">{% if existing_example.get('existing_url') %}This example is already uploaded. Open it below, or use Load example to fill the upload fields.{% endif %}</p>
+<a id="genome-example-open"{% if not existing_example.get('existing_url') %} hidden{% else %} href="{{ existing_example.existing_url }}"{% endif %}>Open already-uploaded example</a>
+<a id="genome-example-download" href="{{ url_for('static',filename='examples/grelu_custom_genome_browser_test.fa') }}" download="grelu_custom_genome_browser_test.fa" hidden>Download example FASTA</a>
+<div class="actions"><button type="submit">Upload Genome</button></div></form></aside>
+<section class="panel results"><h2>Your genomes</h2>{% for genome in genomes %}<article class="panel genome-card"><h3>{{ genome.name }}</h3><p>{{ genome.status }} · {{ genome.created }}</p>{% if genome.status == 'ready' %}<p>{{ genome.total_bases }} bases · {{ genome.contigs|length }} contigs · {{ genome.upload_bytes }} upload bytes</p>{% else %}<p>Upload is incomplete. If interrupted, remove this entry and upload again.</p>{% endif %}<a class="button quiet" href="{{ url_for('my_genomes.detail',identifier=genome.id) }}">Select genome / inspect</a></article>{% else %}<p>No uploaded genomes yet.</p>{% endfor %}</section></div>

@@ -65,11 +65,20 @@ def install_model(job_id, repo, revision=None, offline=False, filename="model.ck
 def page(mode):
     from studio_web import MODELS, PROVENANCE, ZOO_MODELS, model_choices, parse_sequence, resolve_model
     from workbench import parse_batch
+    from core.genomic_forms import reference_context
+    genomic_context = reference_context() if mode == 'motifs' else {}
+    input_type = request.form.get('input_type', 'sequence')
+    genomic_provenance = None
     sync_models()
     titles = {'training':'Model Training','fine-tuning':'Fine-tuning','motifs':'Motif Discovery','model-zoo':'Model Zoo'}
     values = {key:request.form.get(key, default) for key,default in {
         'text':'','patterns':'Motif_A:TATAAA\nMotif_B:GATA','k':'6','length':'200',
         'epochs':'5','learning_rate':'0.001','target':'0','model':'demo','model_name':''}.items()}
+    if mode == 'motifs':
+        from core.genomic_forms import uploaded_region_prefill
+        prefill = uploaded_region_prefill() if request.method == 'GET' else None
+        if prefill:
+            values['text'] = prefill['text']; input_type = 'bed'; genomic_context['reference_id'] = prefill['reference_id']
     result, error, success, status = None, None, None, 200
     model_name_error = None
     if request.method == 'POST':
@@ -126,11 +135,23 @@ def page(mode):
             else:
                 upload = request.files.get('file')
                 if upload and upload.filename:
-                    values['text'] = upload.read().decode('utf-8-sig')
+                    if mode == 'motifs' and input_type == 'bed':
+                        from core.genomic_forms import read_upload
+                        values['text'] = read_upload(upload)
+                    else:
+                        values['text'] = upload.read().decode('utf-8-sig')
                 if mode == 'motifs':
                     if 'example' in request.form:
                         values['text'] = '>region_A\n' + example_sequence(80) + 'TATAAAGATATATAAA' + example_sequence(80) + '\n>region_B\n' + example_sequence(60) + 'TATAAATATAAA' + example_sequence(80)
-                    records = parse_batch(values['text'], parse_sequence)
+                    if 'example' in request.form:
+                        input_type = 'sequence'
+                    if input_type not in ('sequence', 'bed'):
+                        raise ValueError('Choose DNA / FASTA or BED input.')
+                    normalized_text = values['text']
+                    if input_type == 'bed':
+                        from core.genomic_forms import bed_text
+                        normalized_text, genomic_provenance = bed_text(genomic_context['reference_id'], values['text'])
+                    records = parse_batch(normalized_text, parse_sequence)
                     if sum(len(row['sequence']) for row in records) > 50000:
                         raise ValueError('Analyze at most 50,000 input bases per motif run.')
                     patterns = []
@@ -148,9 +169,13 @@ def page(mode):
                         raise ValueError('Use at most 32 motif patterns.')
                     result = motif_analysis(records,patterns,integer(values['k'],'Discovery k-mer size',3,10))
                     result['inputs'] = records
+                    genomic_form = {}
+                    if genomic_provenance:
+                        result['genomic_provenance'] = genomic_provenance
+                        genomic_form = {'input_type': 'bed', 'reference_genome': genomic_context['reference_id']}
                     from experiment_store import save_experiment
                     result['saved_run_id'] = save_experiment(titles[mode], mode, result, '/motifs',
-                        {'text': values['text'], 'patterns': values['patterns'], 'k': values['k']})
+                        {'text': values['text'], 'patterns': values['patterns'], 'k': values['k'], **genomic_form})
                 else:
                     try:
                         values['model_name'] = validate_display_name(values['model_name'], reserved_names=model_choices()['local'].values())
@@ -183,7 +208,7 @@ def page(mode):
         except (ValueError,UnicodeError,csv.Error) as exc:
             error,status = (None if model_name_error else str(exc)),400
     return render_template('lab.html',mode=mode,title=titles[mode],values=values,result=result,error=error,
-        choices=model_choices(),selected=values['model'],catalog=ZOO_MODELS,installed=registrations(),success=success,model_name_error=model_name_error,
+        choices=model_choices(),selected=values['model'],catalog=ZOO_MODELS,installed=registrations(),success=success,model_name_error=model_name_error, input_type=input_type, **genomic_context,
         disabled_builtin={key: ('Compact CNN · 200 bp' if key == 'demo' else PROVENANCE[key]['model_id']) for key in disabled_models() if key in MODELS and key in ('demo', 'human')}),status
 
 

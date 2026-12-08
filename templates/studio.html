@@ -10,10 +10,13 @@
 {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
 {% include 'model_select.html' %}
 {% include 'example_controls.html' %}
-<div class="field"><label for="reference">Reference sequence</label><label class="upload">Upload FASTA<input id="reference-file" type="file" accept=".fa,.fasta,.fna,.txt"></label></div>
+{% include 'genomic_controls.html' %}
+<div id="vcf-fields" hidden><label for="vcf">VCF (one ALT allele)</label><textarea id="vcf" name="vcf" placeholder="Paste VCF with a #CHROM header" disabled>{{ vcf|default('') }}</textarea><label for="vcf-file">Upload VCF</label><input id="vcf-file" type="file" accept=".vcf,.txt" disabled></div>
+<div id="sequence-fields"><div class="field"><label for="reference">Reference sequence</label><label class="upload">Upload FASTA<input id="reference-file" type="file" accept=".fa,.fasta,.fna,.txt"></label></div>
 <textarea id="reference" placeholder="Paste DNA or one FASTA record" required spellcheck="false">{{ request.form.get("reference", "") }}</textarea>
 <div class="field"><label for="alternate">Alternate sequence</label><label class="upload">Upload FASTA<input id="alternate-file" type="file" accept=".fa,.fasta,.fna,.txt"></label></div>
 <textarea id="alternate" placeholder="Paste the matching alternate" required spellcheck="false">{{ request.form.get("alternate", "") }}</textarea>
+</div>
 <div class="actions"><button type="submit" id="run">Run comparison</button></div>
 <p id="status" role="status"></p>
 </form>

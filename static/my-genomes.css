@@ -1,0 +1,46 @@
+/* Keep genome management spacing local to these two pages. */
+.genome-layout label { display: block; margin-top: 20px; }
+.genome-layout form > label:first-of-type { margin-top: 0; }
+.genome-layout input[type="file"] { display: block; width: 100%; max-width: 100%; margin-top: 10px; }
+.genome-layout .form-grid { margin-top: 0; }
+.genome-layout .actions { gap: 12px; }
+.genome-layout .actions > button { flex: 1 1 180px; }
+.genome-layout .results > p { margin: 14px 0; line-height: 1.7; overflow-wrap: anywhere; }
+.genome-layout .results > details { margin: 16px 0; }
+.genome-layout details p { margin: 12px 0; line-height: 1.7; overflow-wrap: anywhere; }
+.genome-layout .results > h2:not(:first-child) { margin-top: 28px; }
+.genome-card { margin-top: 18px; }
+.genome-card h3 { margin-top: 0; }
+.genome-card p { margin: 12px 0; line-height: 1.7; overflow-wrap: anywhere; }
+.genome-card .button { margin-top: 6px; }
+.genome-delete { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
+.genome-analysis-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; margin-top: 18px; }
+.genome-analysis-actions button { width: 100%; white-space: normal; }
+.genome-download-actions { padding-top: 20px; border-top: 1px solid var(--border); }
+.genome-layout #genome-example-open:not([hidden]),
+.genome-layout #genome-example-download:not([hidden]) { display: block; margin: 14px 0; line-height: 1.7; }
+@media (max-width: 620px) {
+  .genome-layout .form-grid { grid-template-columns: 1fr; }
+}
+
+.workspace-tabs { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+.workspace-tabs [role="tab"][aria-selected="false"] { background: #fffffb; color: var(--accent); border-color: var(--border); box-shadow: none; }
+.genome-workspace [hidden] { display: none !important; }
+.genome-workspace [role="tabpanel"] { min-width: 0; }
+.genome-workspace .installed-genomes, .genome-inspector { margin-top: 24px; }
+.installed-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 18px; }
+.genome-extraction { max-width: 900px; }
+.genome-extraction label { display: block; margin-top: 20px; }
+.genome-extraction .form-grid { margin-top: 0; }
+.genome-extraction input[type="file"] { display: block; max-width: 100%; margin-top: 10px; }
+.genome-extraction .actions, .genome-layout-preview .actions { gap: 12px; }
+.genome-layout-preview p, .genome-inspector p { margin: 14px 0; line-height: 1.7; overflow-wrap: anywhere; }
+.genome-layout-preview pre, .genome-inspector code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.genome-inspector details { margin: 16px 0; }
+.genome-inspector label { display: block; margin-top: 18px; }
+.workspace-error { margin-bottom: 20px; }
+#genomic-status:empty, #genome-example-status:empty, #genomic-preview-status:empty { margin: 0; }
+@media(max-width:620px) {
+  .workspace-tabs > button { flex: 1 1 160px; }
+  .genome-extraction .form-grid { grid-template-columns: 1fr; }
+}

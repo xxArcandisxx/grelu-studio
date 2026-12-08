@@ -98,6 +98,15 @@ def build_report(saved):
     if entries:
         table('Model provenance',['Model','Checkpoint SHA-256','Torch version'],
             ([entry.get('model_id','Unknown'),entry.get('checkpoint_sha256','No checkpoint file'),entry.get('torch_version','—')] for entry in entries))
+    genomic = payload.get('genomic_provenance')
+    if isinstance(genomic, dict):
+        ref = genomic.get('reference') or {}
+        table('Genomic input provenance', ['Format', 'Reference', 'Genome name', 'Reference SHA-256', 'Assembly', 'Coordinate policy'],
+              [[genomic.get('input_type'), ref.get('id'), ref.get('name'), ref.get('sha256'), ref.get('assembly'), genomic.get('coordinate_policy')]])
+        keys = ['id', 'analysis_id', 'variant_id', 'name', 'chrom', 'start', 'end', 'strand', 'pos', 'local_position', 'ref', 'alt']
+        table('Genomic coordinates', ['Sequence ID', 'Analysis ID', 'VCF ID', 'BED name', 'Chromosome',
+              'Start (0-based)', 'End (exclusive)', 'Strand', 'VCF position', 'Local position', 'REF', 'ALT'],
+              [[row.get(key) for key in keys] for row in genomic.get('records', [])])
     # Presentation-provided series are data, never executable SVG or HTML.
     for specification in view.get('plots',[]):
         plot = chart(specification['title'], [(entry['label'],entry['values']) for entry in specification['series']])

@@ -54,6 +54,26 @@ def analyze(mode):
     selected = request.form.get("model", "demo")
     model = resolve_model(selected)
     fasta = request.form.get("fasta", "")
+    from core.genomic_forms import reference_context
+    genomic_context = reference_context() if mode in ('qc', 'prioritize', 'allele-specific', 'multi-allelic') else {}
+    input_type = request.form.get('input_type', 'sequence')
+    if mode == 'qc':
+        from core.genomic_forms import uploaded_region_prefill
+        prefill = uploaded_region_prefill() if request.method == 'GET' else None
+        if prefill:
+            fasta = prefill['text']; input_type = 'bed'; genomic_context['reference_id'] = prefill['reference_id']
+    transfer_id = request.args.get('transfer', '') if request.method == 'GET' and mode == 'qc' else ''
+    if transfer_id:
+        from genomic_views import read_transfer
+        from core.genomic_forms import transfer_text
+        transfer = read_transfer(transfer_id, 'qc')
+        if not transfer:
+            abort(404, description='Transfer is unavailable or expired.')
+        fasta = transfer_text(transfer['provenance'])
+        input_type = 'bed'
+        genomic_context['reference_id'] = transfer['provenance']['reference']['id']
+
+    genomic_provenance, genomic_rows, vcf_records = None, None, None
     shuffle = "shuffle" in request.form
     analysis_mode = request.form.get('analysis_mode', 'manual') if mode == 'multi-allelic' else 'manual'
     mutations = {key: request.form.get(key, '') for key in ('a_position', 'a_ref', 'a_alt', 'b_position', 'b_ref', 'b_alt')}
@@ -70,7 +90,11 @@ def analyze(mode):
             if mode != "models":
                 upload = request.files.get("file")
                 if upload and upload.filename:
-                    fasta = upload.read().decode("utf-8-sig")
+                    if input_type in ('bed', 'vcf'):
+                        from core.genomic_forms import read_upload
+                        fasta = read_upload(upload)
+                    else:
+                        fasta = upload.read().decode("utf-8-sig")
                 if "example" in request.form:
                     rng = random.Random(13)
                     if mode in MODES:
@@ -84,6 +108,22 @@ def analyze(mode):
                     else:
                         fasta = "\n".join(f">example_{i}\n" + "".join(rng.choices("ACGT", k=length))
                                           for i in range(1, 4))
+                if 'example' in request.form:
+                    input_type = 'sequence'
+                allowed = ('sequence', 'bed') if mode == 'qc' else ('sequence', 'vcf') if mode in MODES else ('sequence',)
+                if input_type not in allowed:
+                    raise ValueError('Choose a supported input format.')
+                normalized = fasta
+                if input_type == 'bed':
+                    from core.genomic_forms import bed_text
+                    normalized, genomic_provenance = bed_text(genomic_context['reference_id'], fasta)
+                elif input_type == 'vcf':
+                    if analysis_mode == 'builder':
+                        raise ValueError('Combination Builder requires explicit mutations against one DNA/FASTA reference; VCF does not imply a combination.')
+                    from genomic_views import normalize_genomic_input
+                    from core.genomic_variants import comparison_records
+                    genomic_rows, genomic_provenance = normalize_genomic_input('vcf', genomic_context['reference_id'], fasta, length)
+                    vcf_records = comparison_records(mode, genomic_rows)
                 if analysis_mode == 'builder':
                     from core.dna_inputs import parse_single
                     reference = parse_single(fasta, 'reference')
@@ -91,7 +131,7 @@ def analyze(mode):
                         {'position': mutations['a_position'], 'ref': mutations['a_ref'], 'alt': mutations['a_alt']},
                         {'position': mutations['b_position'], 'ref': mutations['b_ref'], 'alt': mutations['b_alt']})
                 else:
-                    records = parse_batch(fasta, parse_sequence)
+                    records = vcf_records if vcf_records is not None else parse_batch(normalized, parse_sequence)
                 checks = quality_report(records, length)
             provenance = PROVENANCE[model]
             if analysis_mode == 'builder' and request.form.get('action') == 'preview':
@@ -114,7 +154,7 @@ def analyze(mode):
                         if any(not item["matches_model_length"] for item in checks):
                             raise ValueError(length_error(length, records))
                         if mode in MODES:
-                            counts = validate_pairs(mode, records)
+                            counts = {} if input_type == 'vcf' and mode == 'prioritize' else validate_pairs(mode, records)
                             params["batch_size"] = 1
                         params.update(sequences=records, output_dir=path,
                                       n_shuffles=5 if mode == "predict" and shuffle else 0,
@@ -156,7 +196,11 @@ def analyze(mode):
                                 row += [f"{record[key][track]:.6g}" for key in ("shuffled_baseline", "delta_vs_baseline")]
                             rows.append(row)
                     if mode in MODES:
-                        effects = comparisons(mode, result["results"]["predictions"], counts)
+                        if input_type == 'vcf' and mode == 'prioritize':
+                            from core.genomic_variants import independent_comparisons
+                            effects = independent_comparisons(genomic_rows, result['results']['predictions'], records)
+                        else:
+                            effects = comparisons(mode, result["results"]["predictions"], counts)
                         result["results"]["comparisons"] = effects
                         result["analysis"] = mode
                         columns = ["Track", "Baseline", "Alternate", "Differences", "Baseline score",
@@ -178,22 +222,28 @@ def analyze(mode):
                             columns = ['Track', 'Reference', 'A', 'B', 'A+B', 'Delta A', 'Delta B', 'Combined delta', 'Expected additive', 'Interaction']
                             keys = ['track', 'reference_score', 'a_score', 'b_score', 'ab_score', 'delta_a', 'delta_b', 'delta_ab', 'expected_ab', 'interaction_ab']
                             rows = [[item[key] if key == 'track' else f'{item[key]:.6g}' for key in keys] for item in effects]
-        except ValueError as exc:
+        except (ValueError, UnicodeError) as exc:
             result, error, status = None, str(exc), 400
         except RuntimeError as exc:
             result, error, status = None, str(exc), 500
     if result is not None:
+        genomic_form = {}
+        if genomic_provenance:
+            result['genomic_provenance'] = genomic_provenance
+            genomic_form = {'input_type': input_type, 'reference_genome': genomic_context['reference_id']}
+            if mode == 'qc':
+                result['inputs'] = records
         result["selected_model"] = selected
         result["actual_model"] = choices["local"][model]
         from experiment_store import save_experiment
         result["saved_run_id"] = save_experiment(TITLES[mode], mode, result, request.path,
-            {"model": selected, "fasta": fasta, "shuffle": shuffle, **({'analysis_mode': analysis_mode, **mutations} if mode == 'multi-allelic' else {})},
+            {"model": selected, "fasta": fasta, "shuffle": shuffle, **genomic_form, **({'analysis_mode': analysis_mode, **mutations} if mode == 'multi-allelic' else {})},
             {"tables": [{"title": "Analysis results", "headings": columns, "rows": rows}]})
     response = make_response(render_template("analysis.html", mode=mode, title=TITLES[mode],
                             choices=choices, selected=selected, fasta=fasta, shuffle=shuffle,
                             variant_help=MODES[mode][1] if mode in MODES else None,
                             result=result, columns=columns, rows=rows, error=error,
-                            analysis_mode=analysis_mode, mutations=mutations, preview=preview), status)
+                            analysis_mode=analysis_mode, mutations=mutations, preview=preview, input_type=input_type, **genomic_context), status)
     response.headers["Cache-Control"] = "no-store"
     return response
 

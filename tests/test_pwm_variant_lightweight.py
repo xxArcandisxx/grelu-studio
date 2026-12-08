@@ -127,7 +127,7 @@ class PWMVariantTests(unittest.TestCase):
                      'render_template':lambda template, **context:context, 'make_response':Response,
                      'current_app':types.SimpleNamespace(logger=types.SimpleNamespace(exception=lambda *args:None))}
         exec(compile(ast.Module(body=functions, type_ignores=[]), str(source), 'exec'), namespace)
-        with patch.dict(sys.modules, {'studio_web':studio, 'workbench':workbench}):
+        with patch.dict(sys.modules, {'studio_web':studio, 'workbench':workbench}), patch('core.genomic_forms.reference_context', return_value={'reference_choices': {}, 'reference_id': 'synthetic'}):
             request.form = {'analysis_mode':'variant','text':'CAA','alternate_text':'AAA','matrices':MATRIX,'threshold':'0.9'}
             context, status = namespace['run']('pwm-scan').data
             self.assertEqual(status, 200)

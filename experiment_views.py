@@ -48,10 +48,14 @@ def history():
 
 @experiments.get('/experiments/<experiment_id>')
 def detail(experiment_id):
-    from studio_web import model_choices
     saved = owned(experiment_id)
+    if saved['payload'].get('dataset_mode') == 'split':
+        choices = {'local':{}, 'zoo':[]}
+    else:
+        from studio_web import model_choices
+        choices = model_choices()
     response = make_response(render_template('experiment.html',title=saved['title'],mode='experiments',
-        saved=saved,report=build_report(saved),choices=model_choices(),can_repeat=saved.get('path') in REPEAT_PATHS))
+        saved=saved,report=build_report(saved),choices=choices,can_repeat=saved.get('path') in REPEAT_PATHS))
     response.headers['Cache-Control']='no-store'
     return response
 

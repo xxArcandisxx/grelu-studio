@@ -46,7 +46,12 @@ def training_rows(text, length):
     return rows
 
 
-def train(job_id, rows, spec, epochs, learning_rate, target, data_source="uploaded numeric labels", model_name=None):
+def train(job_id, rows, spec, epochs, learning_rate, target, data_source="uploaded numeric labels", model_name=None, prepared=None, input_metadata=None):
+    from core.training_inputs import training_plan, automatic_metadata
+    rows, train_indices, validation_indices, prepared_metadata = training_plan(rows,prepared)
+    count = len(validation_indices)
+    if prepared_metadata is None:
+        input_metadata = automatic_metadata(rows,train_indices,validation_indices,input_metadata)
     import torch
     import hashlib
     from core.models import load_model
@@ -62,14 +67,13 @@ def train(job_id, rows, spec, epochs, learning_rate, target, data_source="upload
         if not 1 <= batch_size <= 32:
             raise ValueError('Training batch size must be between 1 and 32.')
         adapter, _ = load_model(spec, 'cpu', batch_size=batch_size, backend='builtin')
+        if any(len(sequence)!=adapter.seq_len for sequence,_ in rows):
+            raise ValueError('Training DNA does not match the loaded model input length; no resizing is permitted.')
         module = adapter.module
         if sum(parameter.numel() for parameter in module.parameters()) > 25_000_000:
             raise ValueError('This local CPU trainer supports models up to 25 million parameters.')
         if not 0 <= target < len(adapter.task_names):
             raise ValueError('Choose a valid output track index.')
-        permutation = np.random.default_rng(0).permutation(len(rows))
-        count = max(2, round(len(rows) * .2))
-        validation_indices, train_indices = permutation[:count], permutation[count:]
         x = torch.from_numpy(one_hot([sequence for sequence, _ in rows], adapter.seq_len))
         y = torch.tensor([label for _, label in rows], dtype=torch.float32)
         def prediction(batch):
@@ -125,14 +129,18 @@ def train(job_id, rows, spec, epochs, learning_rate, target, data_source="upload
         reserved = [label for model_key, label in model_choices()['local'].items() if not model_key.startswith('local-')]
         save_registration(key, {'source':'studio_trained','path':str(path),'seq_len':adapter.seq_len},
                           f'Local trained model · {job_id[:8]}', 'training', display_name=model_name, reserved_names=reserved)
-        return {'model_key':key, 'initial_validation_mse':initial, 'best_validation_mse':best,
+        return {'training_seed':0,'input_length':adapter.seq_len, 'input_mode':'prepared' if prepared is not None else 'single',
+                'training_inputs':prepared_metadata or input_metadata or {'input_mode':'single','policy':'automatic 80/20, seed 0'},
+                'held_out_test_records':(prepared_metadata or {}).get('subset_counts',{}).get('test',0),
+                'test_evaluated':False, 'warnings':(prepared_metadata or input_metadata or {}).get('warnings',[]),
+                'model_key':key, 'initial_validation_mse':initial, 'best_validation_mse':best,
                 'mean_label_baseline_mse':baseline, 'training_records':len(train_indices), 'validation_records':count,
                 'target_track':adapter.task_names[target], 'epochs':epochs, 'learning_rate':learning_rate,
                 'optimizer_steps':optimizer_steps,'best_epoch':best_epoch,'batch_size':batch_size,
                 'model_provenance':registrations()[key]['provenance'],
                 'base_model_config':{name:value for name,value in spec.items() if name!='path'},
                 'base_checkpoint_sha256':source_digest,
-                'split_seed':0, 'data_source':data_source, 'checkpoint':'model.pt', 'history':history}
+                'split_seed':None if prepared is not None else 0, 'data_source':data_source, 'checkpoint':'model.pt', 'history':history}
 
 
 def motif_analysis(records, patterns, k):

@@ -95,6 +95,13 @@ def track_analysis(text):
 def run(mode):
     if mode not in PAGES:
         abort(404)
+    if mode == 'dataset':
+        dataset_mode = request.form.get('dataset_mode', request.args.get('dataset_mode','overview'))
+        if dataset_mode not in ('overview','split'):
+            abort(400,description='Choose Dataset Overview or Dataset Splitting & Leakage Detection.')
+        if dataset_mode == 'split':
+            from dataset_split_views import split_page
+            return split_page()
     title, description = PAGES[mode]
     sample = request.form.get("text", "")
     kind = request.form.get("kind", "fasta" if mode == "dataset" else "regression")
@@ -144,7 +151,20 @@ def run(mode):
             {"text": sample, "kind": kind, **genomic_form}, {"tables": [
                 {"title": name, "headings": headings, "rows": list(rows)} for name, headings, rows in tables]})
     page = render_template("research.html", mode=mode, title=title, description=description,
-                           sample=sample, kind=kind, result=result, tables=tables, error=error, input_type=kind, **genomic_context)
+                           sample=sample, kind=kind, result=result, tables=tables, error=error, input_type=kind,
+                           dataset_mode='overview', split_values={}, split_errors={}, **genomic_context)
     response = make_response(page, status)
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@research.get('/research/dataset/splits/<identifier>/<artifact>')
+def dataset_export(identifier, artifact):
+    from dataset_split_views import download_split
+    return download_split(identifier, artifact)
+
+
+@research.post('/research/dataset/splits/<identifier>/training')
+def training_handoff(identifier):
+    from training_split_views import create_handoff
+    return create_handoff(identifier)

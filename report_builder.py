@@ -98,6 +98,15 @@ def build_report(saved):
     if entries:
         table('Model provenance',['Model','Checkpoint SHA-256','Torch version'],
             ([entry.get('model_id','Unknown'),entry.get('checkpoint_sha256','No checkpoint file'),entry.get('torch_version','—')] for entry in entries))
+    training_inputs = payload.get('training_inputs')
+    if isinstance(training_inputs,dict):
+        table('Training input boundaries',['Mode','Source','Training','Validation','Held-out test','Test evaluated'],
+              [[payload.get('input_mode'),(training_inputs.get('source') or {}).get('experiment_id') or (training_inputs.get('source') or {}).get('type'),payload.get('training_records'),payload.get('validation_records'),payload.get('held_out_test_records',0),payload.get('test_evaluated',False)]])
+        table('Training subset identities',['Subset','Record IDs (first 20)','Input SHA-256'],
+              [[name,', '.join(subset.get('ids',[])[:20]),subset.get('sha256')] for name,subset in training_inputs.get('subsets',{}).items()])
+        if training_inputs.get('leakage_checks'):
+            table('Prepared cross-split checks',['Check','Status','Detected pairs'],
+                  [[name,check.get('status'),check['pair_count']] for name,check in training_inputs['leakage_checks'].items()])
     genomic = payload.get('genomic_provenance')
     if isinstance(genomic, dict):
         ref = genomic.get('reference') or {}
@@ -121,7 +130,7 @@ def build_report(saved):
         warnings.insert(0,'Demo CNN uses random weights; these outputs demonstrate the analysis workflow.')
     settings = payload.get('settings', {})
     if not settings and 'history' in payload:
-        settings = {key:payload[key] for key in ('epochs','learning_rate','split_seed','target_track','data_source','optimizer_steps','best_epoch') if key in payload}
+        settings = {key:payload[key] for key in ('epochs','learning_rate','training_seed','input_mode','input_length','split_seed','target_track','data_source','optimizer_steps','best_epoch') if key in payload}
     model = payload.get('actual_model')
     if not model and isinstance(payload.get('model_provenance'),dict):
         model = payload['model_provenance'].get('model_id')

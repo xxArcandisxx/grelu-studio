@@ -1,5 +1,7 @@
 # gReLU Studio
 
+
+**Phase 4:** Dataset Overview now includes Dataset Splitting & Leakage Detection. See [supported inputs, algorithms, exports and test results](PHASE4_DATASET_SPLITTING.md). The [prepared-training extension](PHASE4_TRAINING_INTEGRATION.md) connects saved splits to training while preserving held-out boundaries and requiring explicit FASTA labels.
 **A browser-based prototype for regulatory sequence analysis and small-scale model development using gReLU and PyTorch.**
 
 This college mini-project brings selected computational regulatory genomics workflows into one local website. Users can load examples, validate DNA, run supported models, compare variants, inspect sequence importance, explore motifs, train a small model, and save results without writing a separate Python script for every task.

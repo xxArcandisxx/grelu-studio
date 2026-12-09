@@ -45,6 +45,8 @@ def _file(name, content, media_type='text/plain'):
 
 
 def build_example(workflow, query):
+    if workflow == 'benchmark' and query.get('benchmark_mode') == 'biological':
+        return biological_example(query.get('evaluation_type','regression'))
     from core.model_lengths import required_length
     from studio_web import MODELS, ZOO_MODELS, model_choices, resolve_model
     if workflow not in WORKFLOWS:
@@ -258,6 +260,27 @@ def build_example(workflow, query):
     if workflow == 'multi-allelic':
         data['compatible_model_keys'] = candidates
     return data
+
+
+def biological_example(kind):
+    """Input fixtures only: no model, experimental evidence or computed results."""
+    from biological_views import DEFAULTS
+    if kind not in ('regression','binary'):
+        raise ValueError('Choose continuous regression or binary ranking.')
+    fields={**DEFAULTS,'model_id':'unknown','data_nature':'synthetic','evaluation_type':kind,
+            'prediction_task':'synthetic_demo_activity','measurement_task':'synthetic_demo_activity',
+            'ci_seed':'0','ci_iterations':'200'}
+    if kind=='regression':
+        pairs=list(zip(range(8),[.5,1.5,1,4,3.5,5.5,5,8]))
+        fields.update(scale_relation='compatible',prediction_scale='synthetic_demo_units',measurement_scale='synthetic_demo_units')
+        description='Deterministic synthetic paired values in synthetic_demo_units; no model inference or experimental measurements.'
+    else:
+        pairs=list(zip(range(-3,9),[0,0,1,0,1,0,1,1,0,1,0,1]))
+        description='Deterministic synthetic binary labels and raw ranking scores; scores are not calibrated probabilities. No model inference or experimental measurements.'
+    text='id,predicted,observed\n'+''.join(f'demo_{i},{p},{y}\n' for i,(p,y) in enumerate(pairs,1))
+    fields.update(bio_text=text,experimental_origin='Synthetic example — for software demonstration only. '+description)
+    return {'workflow':'benchmark','fields':fields,'files':[_file(f'biological-{kind}-synthetic.csv',text,'text/csv')],
+            'message':'Synthetic example — for software demonstration only. Review or edit the inputs, then select Evaluate biological outcomes.'}
 
 
 @examples.get('/api/examples/<workflow>')

@@ -95,6 +95,12 @@ def track_analysis(text):
 def run(mode):
     if mode not in PAGES:
         abort(404)
+    if mode == 'benchmark':
+        benchmark_mode=request.form.get('benchmark_mode',request.args.get('benchmark_mode','standard'))
+        if benchmark_mode not in ('standard','biological'):abort(400,description='Choose Standard Benchmark or Biological Evaluation.')
+        if benchmark_mode=='biological':
+            from biological_views import biological_page
+            return biological_page()
     if mode == 'dataset':
         dataset_mode = request.form.get('dataset_mode', request.args.get('dataset_mode','overview'))
         if dataset_mode not in ('overview','split'):
@@ -168,3 +174,32 @@ def dataset_export(identifier, artifact):
 def training_handoff(identifier):
     from training_split_views import create_handoff
     return create_handoff(identifier)
+
+
+@research.get('/research/benchmark/prediction-sources')
+def prediction_sources():
+    from flask import jsonify
+    from biological_views import source_options
+    response=jsonify(sources=source_options());response.headers['Cache-Control']='no-store';return response
+
+
+@research.get('/research/benchmark/predictions/<identifier>')
+def prediction_source(identifier):
+    from flask import jsonify
+    from biological_views import public_source
+    from core.biological_evaluation import EvaluationError
+    try:response=jsonify(public_source(identifier))
+    except EvaluationError as exc:return jsonify(error=str(exc)),400
+    response.headers['Cache-Control']='no-store';return response
+
+
+@research.get('/research/benchmark/biological/<identifier>/<artifact>')
+def biological_export(identifier,artifact):
+    from biological_views import download
+    return download(identifier,artifact)
+
+
+@research.post('/research/benchmark/held-out/<identifier>/predict')
+def held_out_predict(identifier):
+    from biological_lineage import start_held_out_prediction
+    return start_held_out_prediction(identifier)

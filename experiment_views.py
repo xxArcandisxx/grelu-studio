@@ -49,7 +49,7 @@ def history():
 @experiments.get('/experiments/<experiment_id>')
 def detail(experiment_id):
     saved = owned(experiment_id)
-    if saved['payload'].get('dataset_mode') == 'split':
+    if saved['payload'].get('dataset_mode') == 'split' or saved['payload'].get('benchmark_mode') == 'biological':
         choices = {'local':{}, 'zoo':[]}
     else:
         from studio_web import model_choices

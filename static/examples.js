@@ -8,7 +8,7 @@
   const control = (form,name) => form.querySelector(`[name="${name}"], [id="${name}"]`);
   const query = form => {
     const result = new URLSearchParams();
-    for (const name of ['model','model_a','model_b','length','kind','repo','analysis_mode']) {
+    for (const name of ['model','model_a','model_b','length','kind','repo','analysis_mode','benchmark_mode','evaluation_type']) {
       const field = control(form,name);
       if (field && field.value !== '') result.set(name,field.value);
     }
@@ -17,7 +17,8 @@
   for (const button of document.querySelectorAll('[data-load-example], [data-download-example]')) {
     button.addEventListener('click',async()=>{
       const form = button.form;
-      const status = form.querySelector('[data-example-status]');
+      const scope = button.closest('#biological-inputs, #standard-benchmark-inputs') || form;
+      const status = scope.querySelector('[data-example-status]');
       const download = button.hasAttribute('data-download-example');
       const workflow = button.dataset.loadExample || button.dataset.downloadExample;
       const generation = (generations.get(form)||0)+1;
@@ -59,8 +60,8 @@
             data.fields.model = option.value;
           }
           form.dispatchEvent(new Event('grelu-example-loaded'));
-          form.querySelectorAll('input[type="file"]').forEach(input=>{input.value='';});
-          form.querySelectorAll('.upload-summary').forEach(node=>node.remove());
+          scope.querySelectorAll('input[type="file"]').forEach(input=>{input.value='';});
+          scope.querySelectorAll('.upload-summary').forEach(node=>node.remove());
           for (const [name,value] of Object.entries(data.fields)) {
             const field = control(form,name);
             if (!field) continue;
@@ -74,6 +75,7 @@
             field.dispatchEvent(new Event('input',{bubbles:true}));
             field.dispatchEvent(new Event('change',{bubbles:true}));
           }
+          form.dispatchEvent(new Event('grelu-example-applied'));
           if (status) status.textContent = data.message;
         }
       } catch(error) {

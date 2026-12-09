@@ -88,7 +88,7 @@ def validate_prepared(records,length,source=None):
               'actual_percentages':{s:100*counts[s]/len(records) for s in SUBSETS},
               'subsets':{s:{'ids':[r['id'] for r in records if r['subset']==s],
                             'sha256':fingerprint([r for r in records if r['subset']==s]),
-                            'records':[{k:r.get(k) for k in ('id','label','coordinates','source_id','original_group')} for r in records if r['subset']==s]}
+                            'records':[{**{k:r.get(k) for k in ('id','label','coordinates','source_id','original_group')}, 'sequence_sha256':hashlib.sha256(r['sequence'].encode()).hexdigest()} for r in records if r['subset']==s]}
                          for s in SUBSETS},
               'leakage_checks':checks,'genomic_checks':findings['genomic_checks'],
               'warnings':[findings['method'], 'Held-out test records are not encoded, trained on, validated on, or used for checkpoint selection. No test performance was evaluated.']}

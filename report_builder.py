@@ -136,6 +136,6 @@ def build_report(saved):
         model = payload['model_provenance'].get('model_id')
     if not model and isinstance(payload.get('model'),dict):
         model = payload['model'].get('provenance',{}).get('model_id')
-    return {'tables':tables,'plots':[plot for plot in plots if plot], 'metrics':metrics,
+    return {'bio_charts':payload.get('charts',[]) if payload.get('benchmark_mode')=='biological' else [],'tables':tables,'plots':[plot for plot in plots if plot], 'metrics':metrics,
             'evidence':evidence,'warnings':warnings,'settings':settings,'model':model,
             'method':result.get('method') or payload.get('method'), 'inputs':payload.get('inputs')}

@@ -8,7 +8,26 @@ import numpy as np
 from core.stats import auroc, expected_calibration_error, pearson, spearman
 from core.dataset import dataset_overview
 
+from feature_flags import biological_evaluation_enabled, require_biological_evaluation
+
 research = Blueprint("research", __name__)
+
+
+@research.context_processor
+def feature_visibility():
+    return {'biological_evaluation_enabled': biological_evaluation_enabled()}
+
+
+@research.before_request
+def guard_biological_access():
+    if request.endpoint in {'research.prediction_sources', 'research.prediction_source',
+                            'research.biological_export', 'research.held_out_predict'}:
+        require_biological_evaluation()
+    elif request.endpoint == 'research.run' and request.view_args.get('mode') == 'benchmark':
+        # Reject even conflicting/duplicate mode declarations while disabled.
+        if 'biological' in request.args.getlist('benchmark_mode') + request.form.getlist('benchmark_mode'):
+            require_biological_evaluation()
+
 PAGES = {
     "benchmark": ("Benchmark Evaluation", "Compare prediction scores against measured values. Upload CSV with observed and predicted columns."),
     "tracks": ("Track Analysis", "Compare numerical tracks across matched rows. Upload a CSV with two to sixteen numeric columns."),

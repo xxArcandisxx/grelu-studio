@@ -219,6 +219,12 @@ def claim_name_prompt(experiment_id, owner_id=None):
 def list_experiments(query='', workflow='', page=1):
     owner_id = current_owner()
     conditions, params = ['owner=?'], [owner_id]
+    from feature_flags import biological_evaluation_enabled
+    if not biological_evaluation_enabled():
+        # Filter before counts/pagination, without changing any stored snapshot.
+        for field in ('payload', 'form'):
+            conditions.append(f"COALESCE(json_extract(CASE WHEN json_valid({field}) THEN {field} ELSE '{{}}' END, '$.benchmark_mode'), '') != 'biological'")
+    visible_clause = ' AND '.join(conditions)
     if query:
         conditions.append('(title LIKE ? OR workflow LIKE ?)')
         params.extend(['%' + query + '%'] * 2)
@@ -231,7 +237,7 @@ def list_experiments(query='', workflow='', page=1):
         total = db.execute('SELECT COUNT(*) FROM experiments WHERE ' + clause, params).fetchone()[0]
         rows = db.execute('SELECT id,title,workflow,created,metadata,payload FROM experiments WHERE ' + clause +
                           ' ORDER BY created DESC,rowid DESC LIMIT 30 OFFSET ?', [*params, (page - 1) * 30]).fetchall()
-        workflows = [row[0] for row in db.execute('SELECT DISTINCT workflow FROM experiments WHERE owner=? ORDER BY workflow', (owner_id,))]
+        workflows = [row[0] for row in db.execute('SELECT DISTINCT workflow FROM experiments WHERE ' + visible_clause + ' ORDER BY workflow', (owner_id,))]
     finally:
         db.close()
     entries=[]

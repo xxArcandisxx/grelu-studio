@@ -9,6 +9,13 @@ import zipfile
 from flask import Blueprint, abort, jsonify, make_response, request, send_file
 
 examples = Blueprint('examples', __name__)
+@examples.before_request
+def guard_biological_examples():
+    if request.view_args.get('workflow') == 'benchmark' and 'biological' in request.args.getlist('benchmark_mode'):
+        from feature_flags import require_biological_evaluation
+        require_biological_evaluation()
+
+
 ROOT = Path(__file__).resolve().parent
 # Verified GM12878 DNase checkpoint identity from the existing startup model.
 GM12878_CHECKPOINT_SHA256 = 'f266b296f49b4e97e3ac52e94594da0aaae1d467778ea58b421e1ee7c4482bea'

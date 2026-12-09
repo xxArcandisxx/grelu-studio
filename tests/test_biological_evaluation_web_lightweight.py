@@ -30,7 +30,7 @@ class BiologicalWebTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         folder=Path(self.tmp.name)
         self.app=Flask(__name__,root_path=str(Path.cwd()),instance_path=str(folder/'instance'));self.app.secret_key='test-only'
-        self.app.config.update(TESTING=True,HISTORY_DATABASE=str(folder/'history.db'),ACCOUNT_DATABASE=str(folder/'accounts.db'),LAB_ROOT=str(folder/'lab'),GENOME_STORAGE_ROOT=str(folder/'genomes'),GENOMIC_REFERENCES={})
+        self.app.config.update(ENABLE_BIOLOGICAL_EVALUATION=True,TESTING=True,HISTORY_DATABASE=str(folder/'history.db'),ACCOUNT_DATABASE=str(folder/'accounts.db'),LAB_ROOT=str(folder/'lab'),GENOME_STORAGE_ROOT=str(folder/'genomes'),GENOMIC_REFERENCES={})
         self.app.register_blueprint(research);self.app.register_blueprint(experiments);self.app.register_blueprint(lab)
         from example_views import examples
         self.app.register_blueprint(examples)

@@ -11,6 +11,17 @@ from report_builder import build_report
 experiments = Blueprint('experiments',__name__)
 
 
+@experiments.before_request
+def guard_disabled_snapshots():
+    identifier = (request.view_args or {}).get('experiment_id')
+    if identifier:
+        from feature_flags import biological_evaluation_enabled, is_biological_experiment
+        if not biological_evaluation_enabled():
+            saved = experiment(identifier)
+            if saved and is_biological_experiment(saved):
+                abort(404)
+
+
 @experiments.app_errorhandler(StoredExperimentError)
 @experiments.app_errorhandler(sqlite3.Error)
 def storage_error(error):

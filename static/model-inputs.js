@@ -54,6 +54,11 @@
   }
 
   function validateArea(area) {
+    if (['bed', 'vcf'].includes(form.querySelector('[name="input_type"]')?.value)) {
+      area.setCustomValidity('');
+      clearMessages?.(area);
+      return;
+    }
     const parsed = records(area.value);
     if (!parsed.length) {
       setNativeValidity(area, []);
@@ -124,7 +129,7 @@
     if (!option) return;
     help.textContent = !Number.isFinite(expected) || expected <= 0
       ? option.dataset.lengthError || 'Input length is unknown or incompatible. Verified compatibility is unavailable.'
-      : form.id === 'compare' && model.value === 'demo'
+      : form.id === 'compare' && model.value === 'demo' && form.querySelector('[name="input_type"]')?.value !== 'vcf'
         ? `${option.dataset.label} · up to ${expected.toLocaleString()} bases; shorter inputs are center N-padded under the configured demo policy and effective inputs are recorded.`
         : isQc
           ? `${option.dataset.label} · checks compatibility against ${expected.toLocaleString()} bases per record. QC accepts other lengths.`
@@ -137,6 +142,7 @@
   }
 
   model?.addEventListener('change', validateAll);
+  form.querySelector('[name="input_type"]')?.addEventListener('change', validateAll);
   form.querySelectorAll('#model_a, #model_b, #policy').forEach(field => field.addEventListener('change', validateAll));
   areas.forEach(area => area.addEventListener('input', () => validateArea(area)));
 

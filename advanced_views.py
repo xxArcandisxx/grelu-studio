@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from flask import Blueprint, current_app, jsonify, make_response, render_template, request
+from flask import Blueprint, abort, current_app, jsonify, make_response, render_template, request
 
 from studio_services import length_error, model_metadata
 from core.model_lengths import ModelLengthError, required_length
@@ -152,6 +152,30 @@ def run(mode):
               'end': request.form.get('end', '150' if mode == 'attribution' else '108'),
               'randomized_check': 'randomized_check' in request.form,
               'edit_start': request.form.get('edit_start', ''), 'edit_end': request.form.get('edit_end', '')}
+    input_type = request.form.get('input_type', 'csv') if mode == 'batch-variants' else request.form.get('input_type', 'sequence')
+    reference_choices, reference_error = {}, None
+    if mode in PAGES:
+        from genomic_views import references
+        try:
+            reference_choices = references()
+        except ValueError as exc:
+            reference_error = str(exc)
+    reference_id = request.form.get('reference_genome', 'hg38-chr11' if 'hg38-chr11' in reference_choices else 'synthetic')
+    genomic_provenance = None
+    if mode != 'batch-variants':
+        from core.genomic_forms import uploaded_region_prefill
+        prefill = uploaded_region_prefill() if request.method == 'GET' else None
+        if prefill:
+            values['text'] = prefill['text']; input_type = 'bed'; reference_id = prefill['reference_id']
+    if mode == 'batch-variants' and request.method == 'GET' and request.args.get('transfer'):
+        from genomic_views import read_transfer
+        from core.genomic_forms import transfer_text
+        transfer = read_transfer(request.args['transfer'], 'batch-variants')
+        if not transfer:
+            abort(404, description='Transfer is unavailable or expired.')
+        values['text'] = transfer_text(transfer['provenance'])
+        input_type = 'vcf'
+        reference_id = transfer['provenance']['reference']['id']
     result, error, status, heatmap_scale = None, None, 200, 0
     try:
         if model is None:
@@ -160,13 +184,37 @@ def run(mode):
         if request.method == 'POST':
             upload = request.files.get('file')
             if upload and upload.filename:
-                values['text'] = upload.read().decode('utf-8-sig')
+                if input_type in ('bed', 'vcf'):
+                    from core.genomic_inputs import MAX_INPUT_BYTES
+                    raw = upload.read(MAX_INPUT_BYTES + 1)
+                    if len(raw) > MAX_INPUT_BYTES:
+                        raise ValueError('VCF input file exceeds 100,000 bytes.')
+                    values['text'] = raw.decode('utf-8-sig')
+                else:
+                    values['text'] = upload.read().decode('utf-8-sig')
             if 'example' in request.form:
                 values['text'] = variant_example(length) if mode == 'batch-variants' else '>synthetic_example\n' + example_sequence(length)
                 region_start = max(1, length // 2 - 49) if mode == 'attribution' else length // 2 + 1
                 values.update(start=str(region_start), end=str(min(length, region_start + (99 if mode == 'attribution' else 7))))
             if mode == 'batch-variants':
-                records = validate_variants(values['text'], length)
+                if 'example' in request.form:
+                    input_type = 'csv'
+                if input_type not in ('csv', 'vcf'):
+                    raise ValueError('Choose CSV or VCF input.')
+                normalized_text = values['text']
+                if input_type == 'vcf':
+                    if reference_error:
+                        raise ValueError(reference_error)
+                    from genomic_views import normalize_genomic_input
+                    genomic_rows, genomic_provenance = normalize_genomic_input('vcf', reference_id, values['text'], length)
+                    stream = io.StringIO(newline='')
+                    writer = csv.DictWriter(stream, fieldnames=['variant_id', 'sequence', 'pos', 'ref', 'alt'])
+                    writer.writeheader()
+                    for row in genomic_rows:
+                        writer.writerow({'variant_id': row['analysis_id'], 'sequence': row['reference'],
+                                         'pos': row['local_position'], 'ref': row['ref'], 'alt': row['alt']})
+                    normalized_text = stream.getvalue()
+                records = validate_variants(normalized_text, length)
                 shuffles = integer(values['shuffles'], 'Background shuffles', 0, 100)
                 budget = 256 if model == 'demo' else 48
                 if len(records) * (4 + 2 * shuffles) > budget:
@@ -187,7 +235,15 @@ def run(mode):
                     row['rank'] = rank
                 result['results']['ranked_variants'] = ranked
             else:
-                records = parse_batch(values['text'], parse_sequence)
+                if 'example' in request.form:
+                    input_type = 'sequence'
+                if input_type not in ('sequence', 'bed'):
+                    raise ValueError('Choose DNA / FASTA or BED input.')
+                normalized_text = values['text']
+                if input_type == 'bed':
+                    from core.genomic_forms import bed_text
+                    normalized_text, genomic_provenance = bed_text(reference_id, values['text'], length, single=True)
+                records = parse_batch(normalized_text, parse_sequence)
                 if len(records) != 1:
                     raise ValueError('Provide exactly one DNA sequence or FASTA record for this workflow.')
                 if len(records[0]['sequence']) != length:
@@ -238,8 +294,13 @@ def run(mode):
         error, status = str(exc), 500
     if result is not None:
         from experiment_store import save_experiment
-        result['saved_run_id'] = save_experiment(title, mode, result, request.path, {**values, 'model': selection})
+        form_values = {**values, 'model': selection}
+        if genomic_provenance:
+            result['genomic_provenance'] = genomic_provenance
+            form_values.update(input_type=input_type, reference_genome=reference_id)
+        result['saved_run_id'] = save_experiment(title, mode, result, request.path, form_values)
     response = make_response(render_template('advanced.html', mode=mode, title=title, description=description,
-        choices=choices, selected=selection, values=values, result=result, error=error, heatmap_scale=heatmap_scale), status)
+        choices=choices, selected=selection, values=values, result=result, error=error, heatmap_scale=heatmap_scale,
+        input_type=input_type, reference_id=reference_id, reference_choices=reference_choices), status)
     response.headers['Cache-Control'] = 'no-store'
     return response

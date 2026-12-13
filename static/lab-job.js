@@ -3,7 +3,7 @@
   const labels = {
     initial_validation_mse:'Initial validation MSE',best_validation_mse:'Best validation MSE',
     mean_label_baseline_mse:'Mean-label baseline MSE',best_epoch:'Best checkpoint epoch',
-    training_records:'Training records',validation_records:'Validation records',
+    input_length:'Model input length',data_source:'Dataset source',training_records:'Training records',validation_records:'Validation records',held_out_test_records:'Held-out test records (not evaluated)',
     epochs:'Completed epochs',batch_size:'Batch size',optimizer_steps:'Optimizer updates',input_length:'Input length',tracks:'Output tracks',
     repository:'Repository',revision:'Pinned revision',target_track:'Target track',data_source:'Dataset',
   };
@@ -51,6 +51,7 @@
       drawHistory(job.history);
       if(job.state==='complete') {
         const metrics=document.getElementById('job-metrics');metrics.replaceChildren();
+        if(job.result.input_mode){const note=document.createElement('p');note.className='notice';note.textContent=job.result.input_mode==='prepared'?'Prepared splits: supplied boundaries retained. Test records were held out and were not evaluated.':'Single dataset: automatic 80/20 split, seed 0.';metrics.append(note);}
         for(const [key,label] of Object.entries(labels)) {
           if(job.result[key] == null) continue;
           const p=document.createElement('p');p.className='model-help';

@@ -1,0 +1,16 @@
+<form id="genomic-form" method="post" action="{{ url_for('genomic.preview') }}" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div class="form-grid">
+<div><label for="reference-genome">Reference genome</label><select name="reference" id="reference-genome" required>{% if reference_id not in references %}<option value="{{ reference_id }}" selected>Unavailable reference — choose explicitly</option>{% endif %}{% for uploaded in (false,true) %}<optgroup label="{{ 'Uploaded genomes' if uploaded else 'Installed references' }}">{% for key, ref in references.items() if (ref.get('uploaded') or false) == uploaded %}<option data-uploaded="{{ 'true' if ref.get('uploaded') else 'false' }}" value="{{ key }}"{% if key == reference_id %} selected{% endif %}>{{ ref.name }} · {{ ref.assembly }}{% if ref.get('uploaded') %} · {{ key[-8:] }}{% endif %}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+<div><label for="input-mode">Input format</label><select name="input_mode" id="input-mode"><option value="manual">Manual coordinates</option><option value="bed"{% if bed %} selected{% endif %}>BED intervals</option><option value="vcf">VCF variants</option></select></div>
+</div>
+<div id="workspace-manual">
+<label for="workspace-contig">Chromosome / contig</label><select name="chrom" id="workspace-contig" required></select><p id="workspace-contig-status" class="model-help" role="status" aria-live="polite"></p>
+<div class="form-grid"><div><label for="workspace-start">Start (0-based)</label><input name="start" id="workspace-start" type="number" min="0" value="0" required></div><div><label for="workspace-end">End (exclusive)</label><input name="end" id="workspace-end" type="number" min="1" required></div></div>
+<label for="workspace-strand">Strand</label><select name="strand" id="workspace-strand"><option value="+">Forward (+)</option><option value="-">Reverse complement (−)</option><option value=".">Unspecified</option></select>
+</div>
+<div id="workspace-coordinate-text" hidden><label for="genomic-text">BED intervals</label><textarea id="genomic-text" name="text" rows="7">{{ bed }}</textarea><label for="genomic-file">Or upload BED</label><input type="file" name="file" id="genomic-file" accept=".bed,.txt" data-max-bytes="100000"></div>
+<div id="workspace-length"><label for="genomic-length">Required interval length (optional)</label><input type="number" id="genomic-length" name="length" min="1" max="20000" placeholder="Keep each interval’s exact length"></div>
+<p class="model-help" id="workspace-input-help">Zero-based, half-open coordinates. No cropping or padding. Up to 10 intervals or expanded SNV alleles; 20,000 bases per window. Choose a matching model in the analysis.</p>
+<div class="actions"><button type="button" class="quiet" id="genomic-example">Load region example</button><button type="submit">Preview Sequences</button></div><p id="genomic-status" role="status" aria-live="polite"></p>
+</form>

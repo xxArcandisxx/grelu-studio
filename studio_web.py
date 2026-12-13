@@ -43,6 +43,10 @@ app.register_blueprint(lab)
 app.register_blueprint(experiments)
 app.register_blueprint(exploration)
 app.register_blueprint(examples)
+from genomic_views import genomic
+app.register_blueprint(genomic)
+from genome_views import my_genomes
+app.register_blueprint(my_genomes)
 app.config["MAX_CONTENT_LENGTH"] = 600_000
 app.config["TRAIN_BATCH_SIZE"] = int(os.environ.get("GRELU_TRAIN_BATCH_SIZE", "8"))
 app.config["DISPLAY_TIMEZONE"] = os.environ.get("GRELU_DISPLAY_TIMEZONE", "Asia/Kolkata")
@@ -131,6 +135,18 @@ def parse_sequence(raw, label):
 @app.route("/", methods=["GET", "POST"])
 @app.route("/variants", methods=["GET", "POST"])
 def index():
+    from core.genomic_forms import reference_context
+    genomic_context = reference_context()
+    if request.method == 'GET' and request.args.get('transfer'):
+        from genomic_views import read_transfer
+        from core.genomic_forms import transfer_text
+        from flask import abort
+        transfer = read_transfer(request.args['transfer'], 'variants')
+        if not transfer:
+            abort(404, description='Transfer is unavailable or expired.')
+        genomic_context['reference_id'] = transfer['provenance']['reference']['id']
+        return render_template('studio.html', mode='variants', choices=model_choices(), selected='demo',
+                               input_type='vcf', vcf=transfer_text(transfer['provenance']), **genomic_context)
     if request.method == "POST":
         from lab_views import check_csrf
         from flask import redirect
@@ -139,8 +155,8 @@ def index():
         if response.status_code == 200:
             return redirect("/experiments/" + response.get_json()["saved_run_id"] + "?new=1")
         return render_template("studio.html", mode="variants", choices=model_choices(),
-            selected=request.form.get("model", "demo"), error=response.get_json().get("error")), response.status_code
-    return render_template("studio.html", mode="variants", choices=model_choices(), selected="demo")
+            selected=request.form.get("model", "demo"), error=response.get_json().get("error"), input_type=request.form.get("input_type", "sequence"), vcf=request.form.get("vcf", ""), **genomic_context), response.status_code
+    return render_template("studio.html", mode="variants", choices=model_choices(), selected="demo", input_type="sequence", **genomic_context)
 
 
 @app.get("/api/example")
@@ -163,7 +179,7 @@ def compare():
         body = request.form.to_dict()
     if not isinstance(body, dict):
         return jsonify(error="Send a JSON object."), 400
-    extras = set(body) - {'model','reference','alternate','csrf_token'}
+    extras = set(body) - {'model','reference','alternate','csrf_token','input_type','reference_genome','vcf'}
     if extras:
         return jsonify(error='Unsupported input fields: '+', '.join(sorted(extras))+
             '. This endpoint compares supplied sequences; genomic coordinates and assemblies are not extracted.'), 400
@@ -171,9 +187,20 @@ def compare():
     model = resolve_model(selection)
     if model is None:
         return jsonify(error="Choose an available model."), 400
+    genomic_provenance = None
     try:
-        ref = parse_sequence(body.get("reference"), "reference")
-        alt = parse_sequence(body.get("alternate"), "alternate")
+        input_type = body.get('input_type', 'sequence')
+        if input_type not in ('sequence', 'vcf'):
+            raise ValueError('Choose DNA / FASTA or VCF input.')
+        if input_type == 'vcf':
+            from genomic_views import normalize_genomic_input
+            genomic_rows, genomic_provenance = normalize_genomic_input('vcf', body.get('reference_genome', ''), body.get('vcf', ''), required_length(MODELS[model]))
+            if len(genomic_rows) != 1:
+                raise ValueError('Provide exactly one VCF record with one ALT allele for this pair comparison; use prioritization or batch for multiple alleles.')
+            ref, alt = genomic_rows[0]['reference'], genomic_rows[0]['alternate']
+        else:
+            ref = parse_sequence(body.get("reference"), "reference")
+            alt = parse_sequence(body.get("alternate"), "alternate")
         if len(ref) != len(alt):
             raise ValueError("The reference and alternate must have the same length.")
         differences = [i for i, (a, b) in enumerate(zip(ref, alt)) if a != b]
@@ -210,9 +237,13 @@ def compare():
     outcome["demo"] = model == "demo"
     outcome["selected_model"] = selection
     outcome["model"]["catalog_selection"] = selection in ZOO_MODELS
+    genomic_form = {}
+    if genomic_provenance:
+        outcome['genomic_provenance'] = genomic_provenance
+        genomic_form = {'input_type': 'vcf', 'reference_genome': body['reference_genome'], 'vcf': body['vcf']}
     from experiment_store import save_experiment
     outcome["saved_run_id"] = save_experiment("Predicted Regulatory Effects", "variants", outcome, "/variants",
-        {"model": selection, "reference": ref, "alternate": alt})
+        {"model": selection, "reference": ref, "alternate": alt, **genomic_form})
     response = jsonify(outcome)
     response.headers["Cache-Control"] = "no-store"
     return response

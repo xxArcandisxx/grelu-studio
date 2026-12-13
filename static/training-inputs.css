@@ -1,0 +1,5 @@
+#prepared-training-inputs label, #training-labels-inputs label, label[for="training-mode"], #single-training-inputs label { display: block; margin-top: 18px; }
+#prepared-training-inputs textarea, #training-labels-inputs textarea { min-height: 110px; }
+#prepared-training-inputs input[type="file"], #training-labels-inputs input[type="file"] { display: block; margin: 10px 0 18px; max-width: 100%; }
+#prepared-training-inputs .notice, #prepared-training-inputs .model-help { overflow-wrap: anywhere; }
+#prepared-training-inputs[hidden], #single-training-inputs[hidden], #single-training-editor[hidden], #training-labels-inputs[hidden], #single-training-help[hidden] { display: none !important; }

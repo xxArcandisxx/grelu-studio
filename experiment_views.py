@@ -11,6 +11,17 @@ from report_builder import build_report
 experiments = Blueprint('experiments',__name__)
 
 
+@experiments.before_request
+def guard_disabled_snapshots():
+    identifier = (request.view_args or {}).get('experiment_id')
+    if identifier:
+        from feature_flags import biological_evaluation_enabled, is_biological_experiment
+        if not biological_evaluation_enabled():
+            saved = experiment(identifier)
+            if saved and is_biological_experiment(saved):
+                abort(404)
+
+
 @experiments.app_errorhandler(StoredExperimentError)
 @experiments.app_errorhandler(sqlite3.Error)
 def storage_error(error):
@@ -48,10 +59,14 @@ def history():
 
 @experiments.get('/experiments/<experiment_id>')
 def detail(experiment_id):
-    from studio_web import model_choices
     saved = owned(experiment_id)
+    if saved['payload'].get('dataset_mode') == 'split' or saved['payload'].get('benchmark_mode') == 'biological':
+        choices = {'local':{}, 'zoo':[]}
+    else:
+        from studio_web import model_choices
+        choices = model_choices()
     response = make_response(render_template('experiment.html',title=saved['title'],mode='experiments',
-        saved=saved,report=build_report(saved),choices=model_choices(),can_repeat=saved.get('path') in REPEAT_PATHS))
+        saved=saved,report=build_report(saved),choices=choices,can_repeat=saved.get('path') in REPEAT_PATHS))
     response.headers['Cache-Control']='no-store'
     return response
 

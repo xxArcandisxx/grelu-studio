@@ -2,6 +2,16 @@
 
 > A local, browser-based workbench for regulatory DNA sequence analysis and small-scale model development.
 
+**Phase 4:** Dataset Overview now includes Dataset Splitting & Leakage Detection. See [supported inputs, algorithms, exports and test results](PHASE4_DATASET_SPLITTING.md). The [prepared-training extension](PHASE4_TRAINING_INTEGRATION.md) connects saved splits to training while preserving held-out boundaries and requiring explicit FASTA labels.
+
+**Phase 5:** Benchmark Evaluation includes Biological Evaluation with saved prediction matching, regression/raw-score ranking metrics, bounded confidence intervals and reproducible reports. See [input contracts, provenance, tests and limitations](PHASE5_BIOLOGICAL_EVALUATION.md).
+
+**Temporary website availability:** Biological Evaluation is disabled by default through `ENABLE_BIOLOGICAL_EVALUATION = False` in [feature_flags.py](feature_flags.py). `/research/benchmark` displays Standard Benchmark Evaluation directly; the mode selector, biological inputs and biological examples are omitted. Biological submissions, prediction-source APIs, held-out prediction requests, biological CSV exports and saved biological experiment detail/JSON/report/replay access return 404. Biological records are excluded from history searches, counts, pagination and workflow choices; their stored data is retained. Rename/delete/name-prompt requests for those records also return 404. Standard Benchmark and other workflows remain available.
+
+To restore the existing workflow, set that constant to `True` and restart the application. An explicit Flask configuration value `app.config['ENABLE_BIOLOGICAL_EVALUATION'] = True` can also enable it; configuration overrides the module default. No database migration or feature rewrite is needed. The backend, JavaScript, templates, fixtures, tests and Phase 5 documentation remain in place.
+
+Feature-gate verification uses temporary databases and Flask test clients, with no browser, model inference or training. The selected lightweight regression run passed **138 tests, with 0 failures/errors and 0 skipped**, including both flag states, unchanged saved rows, biological access rejection, Standard Benchmark regression/binary examples, metrics and exports, history, dataset splitting and prepared training. Model-library imports were forbidden and neither `torch` nor `grelu` was loaded.
+
 gReLU Studio brings selected gReLU and PyTorch workflows into one Flask application. It helps users prepare and validate DNA sequences, run supported models, compare variants, inspect model explanations, explore motifs, train small models, and export reproducible results.
 
 This repository contains a **college-project prototype**. It is intended for learning, demonstrations, and bounded exploratory analysis—not as a replacement for the gReLU package, a genome-scale production platform, or a clinically validated system.

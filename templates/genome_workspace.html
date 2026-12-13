@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Genome Workspace{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='my-genomes.css') }}">{% endblock %}
+{% block content %}
+<div class="intro"><h1>Genome Workspace</h1><p id="genomic-description">Select or upload a genome, extract regions, then open an analysis.</p></div>
+<div class="genome-workspace" data-initial-section="{{ workspace_section }}">
+<div class="workspace-tabs" role="tablist" aria-label="Genome workspace sections">
+{% for key,label in [('genomes','My Genomes'),('extract','Extract Regions'),('preview','Preview & Analyze')] %}
+<button type="button" role="tab" id="tab-{{ key }}" aria-controls="workspace-{{ key }}" aria-selected="{{ 'true' if workspace_section == key else 'false' }}" tabindex="{{ '0' if workspace_section == key else '-1' }}" data-workspace-tab="{{ key }}">{{ label }}</button>
+{% endfor %}</div>
+{% if error %}<p class="form-error workspace-error" role="alert">{{ error }}</p>{% endif %}
+<section id="workspace-genomes" role="tabpanel" aria-labelledby="tab-genomes" tabindex="0"{% if workspace_section != 'genomes' %} hidden{% endif %}>
+{% include 'genome_library.html' %}
+<section class="panel installed-genomes"><h2>Installed references</h2>
+<div class="installed-grid">{% for ref in installed %}<article class="panel genome-card"><h3>{{ ref.name }}</h3><p>{{ ref.status }} · {{ ref.total_bases }} bases · {{ ref.contigs|length }} contigs</p><p>{{ ref.assembly }} · {{ ref.source }}</p>
+<details><summary>Contigs and provenance</summary><p>Assembly label is supplied metadata; not independently verified.</p>{% if ref.sha256 %}<p>Configured SHA-256: <code>{{ ref.sha256 }}</code> (administrator supplied)</p>{% endif %}<div class="table-scroll"><table><thead><tr><th>Contig</th><th>Length</th></tr></thead><tbody>{% for contig in ref.contigs %}<tr><td>{{ contig.name }}</td><td>{{ contig.length }}</td></tr>{% endfor %}</tbody></table></div></details>
+<div class="actions"><button type="button" data-select-reference="{{ ref.id }}"{% if ref.status != 'ready' %} disabled{% endif %}>Extract regions</button></div></article>{% endfor %}</div></section>
+{% if genome %}{% include 'genome_inspector.html' %}{% endif %}
+</section>
+<section id="workspace-extract" role="tabpanel" aria-labelledby="tab-extract" tabindex="0"{% if workspace_section != 'extract' %} hidden{% endif %}>
+<div class="panel genome-extraction"><h2>Extract regions</h2>{% include 'genome_extract_form.html' %}</div>
+<div class="actions"><button type="button" class="quiet" id="workspace-inspect-selected" hidden>Inspect selected uploaded genome / delete</button></div>
+</section>
+<section id="workspace-preview" role="tabpanel" aria-labelledby="tab-preview" tabindex="0"{% if workspace_section != 'preview' %} hidden{% endif %}>
+<div class="panel results genome-layout-preview">
+{% if records %}<div id="legacy-genome-preview">{% include 'genome_legacy_preview.html' %}</div>{% endif %}
+<div id="workspace-live-preview"{% if records %} hidden{% endif %}>{% include 'genome_preview.html' %}</div>
+</div></section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script defer src="{{ url_for('static',filename='my-genomes.js') }}"></script>
+<script defer src="{{ url_for('static',filename='genome-workspace.js') }}"></script>
+<script defer src="{{ url_for('static',filename='genomic_input.js') }}"></script>
+{% endblock %}

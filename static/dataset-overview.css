@@ -56,3 +56,17 @@ body[data-workflow="dataset"] main { max-width: none; }
   .dataset-input-panel .actions button:first-child { flex: 1; }
   .dataset-composition dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Dataset preparation controls use the existing overview layout and green theme. */
+#dataset-mode { margin-bottom: 22px; }
+#dataset-split-controls { margin-top: 22px; }
+#dataset-split-controls[hidden], #dataset-overview-actions[hidden] { display: none !important; }
+#dataset-split-controls label { display: block; margin-top: 16px; }
+.dataset-split-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; }
+.dataset-split-grid > div { min-width: 0; }
+.dataset-relationship-details { margin: 24px 0; }
+.dataset-relationship-details p { margin: 10px 0; overflow-wrap: anywhere; line-height: 1.7; }
+.dataset-export-actions { gap: 12px; }
+.dataset-layout .form-error { margin: 9px 0 14px; font-size: 12px; line-height: 1.7; }
+@media(max-width:700px) { .dataset-split-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:420px) { .dataset-split-grid { grid-template-columns: minmax(0,1fr); } }

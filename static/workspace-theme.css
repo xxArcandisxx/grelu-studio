@@ -129,6 +129,7 @@ body[data-workflow="qc"] .intro::before { content: "DNA ANALYSIS / QUALITY CONTR
 body[data-workflow="saturation"] .intro::before { content: "DNA ANALYSIS / MUTATION SCANNING"; }
 body[data-workflow="motifs"] .intro::before { content: "DNA PATTERNS / MOTIF DISCOVERY"; }
 body[data-workflow="pwm-scan"] .intro::before { content: "DNA PATTERNS / MOTIF SCANNING"; }
+body[data-workflow="pwm-scan"] .intro[data-pwm-mode="variant"]::before { content: "DNA PATTERNS / VARIANT MOTIF COMPARISON"; }
 body[data-workflow="motif-simulation"] .intro::before { content: "DNA PATTERNS / MOTIF SIMULATION"; }
 body[data-workflow="design"] .intro::before { content: "SEQUENCE DESIGN / OPTIMIZATION"; }
 body[data-workflow="attribution"] .intro::before { content: "SEQUENCE ANALYSIS / BASE IMPORTANCE"; }
@@ -149,6 +150,13 @@ body[data-workflow="experiments"] .intro.saved-experiment::before { content: "WO
 .layout { grid-template-columns: minmax(320px, .9fr) minmax(0, 1.25fr); gap: 24px; }
 .layout.allele-specific-layout { grid-template-columns: minmax(0, 1fr); }
 .layout.result-stack-layout { grid-template-columns: minmax(0, 1fr); }
+body[data-workflow="multi-allelic"] #interaction-results { scroll-margin-top: 96px; }
+body[data-workflow="multi-allelic"] .result-stack-layout #mutation-fields:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+}
+body[data-workflow="multi-allelic"] .result-stack-layout #mutation-fields fieldset { min-width: 0; }
 .allele-specific-layout > aside.panel,
 .allele-specific-layout > section.results,
 .result-stack-layout > aside.panel,

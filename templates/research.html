@@ -1,23 +1,28 @@
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
-{% block head %}{% if mode == 'dataset' %}<link rel="stylesheet" href="{{ url_for('static', filename='dataset-overview.css') }}">{% endif %}{% endblock %}
+{% block head %}{% if mode == 'benchmark' and biological_evaluation_enabled %}<link rel="stylesheet" href="{{ url_for('static',filename='biological-evaluation.css') }}">{% endif %}{% if mode == 'dataset' %}<link rel="stylesheet" href="{{ url_for('static', filename='dataset-overview.css') }}">{% endif %}{% endblock %}
 {% block content %}
-<div class="intro"><h1>{{ title }}</h1><p>{{ {'benchmark':'Check how closely predictions match actual results.','tracks':'Compare different data tracks and find patterns between them.','dataset':'Explore DNA datasets, sequence lengths, and base composition.'}[mode] }}</p></div>
-<div class="layout{% if mode == 'dataset' %} dataset-layout{% endif %}{% if mode == 'dataset' and result %} result-stack-layout{% endif %}"><aside class="panel{% if mode == 'dataset' %} dataset-input-panel{% endif %}"><h2>Inputs</h2>
+<div class="intro"><h1>{{ title }}</h1><p id="dataset-description">{{ (('Split DNA datasets and check for overlapping or repeated sequences.' if dataset_mode|default('overview') == 'split' else 'Explore the contents, quality, and characteristics of your DNA dataset.') if mode == 'dataset' else {'benchmark':'Check how closely predictions match actual results.','tracks':'Compare different data tracks and find patterns between them.','dataset':'Explore DNA datasets, sequence lengths, and base composition.'}[mode]) }}</p></div>
+<div class="layout{% if mode == 'dataset' %} dataset-layout{% endif %}{% if (mode == 'dataset' or benchmark_mode|default('standard') == 'biological') and result %} result-stack-layout{% endif %}"><aside class="panel{% if mode == 'dataset' %} dataset-input-panel{% endif %}"><h2>Inputs</h2>
 <form method="post" enctype="multipart/form-data">
+{% if mode == 'benchmark' %}{% if biological_evaluation_enabled %}<label for="benchmark-mode">Benchmark mode</label><select id="benchmark-mode" name="benchmark_mode"><option value="standard"{% if benchmark_mode|default('standard') == 'standard' %} selected{% endif %}>Standard Benchmark</option><option value="biological"{% if benchmark_mode|default('standard') == 'biological' %} selected{% endif %}>Biological Evaluation</option></select>{% else %}<h3>Standard Benchmark Evaluation</h3>{% endif %}{% endif %}
 {% if mode == 'dataset' %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="dataset-mode">Analysis mode</label><select id="dataset-mode" name="dataset_mode"><option value="overview"{% if dataset_mode|default('overview') == 'overview' %} selected{% endif %}>Dataset Overview</option><option value="split"{% if dataset_mode|default('overview') == 'split' %} selected{% endif %}>Dataset Splitting &amp; Leakage Detection</option></select>
 <div class="dataset-input-grid">
 <div class="dataset-source">
-<label for="kind">Input format</label><select id="kind" name="kind"><option value="fasta"{% if kind == 'fasta' %} selected{% endif %}>FASTA or plain DNA</option><option value="csv"{% if kind == 'csv' %} selected{% endif %}>Labeled CSV · sequence,label</option></select>
+<label for="kind">Input format</label><select id="kind" name="kind"><option value="fasta"{% if kind == 'fasta' %} selected{% endif %}>FASTA or plain DNA</option><option value="csv"{% if kind == 'csv' %} selected{% endif %}>Labeled CSV · sequence,label</option>{% if mode == 'dataset' %}<option value="bed"{% if kind == 'bed' %} selected{% endif %}>BED (multiple intervals)</option>{% endif %}</select>{% if split_errors|default({}) and split_errors.get('kind') %}<p class="form-error" role="alert">{{ split_errors.kind }}</p>{% endif %}
 {% include 'example_controls.html' %}
 </div>
-<div class="dataset-editor"><label for="text">Dataset</label><textarea id="text" name="text" spellcheck="false" rows="7" placeholder="Paste FASTA, DNA, or sequence,label CSV" required>{{ sample }}</textarea></div>
+{% if mode == 'dataset' %}{% include 'genomic_controls.html' %}{% endif %}
+<div class="dataset-editor"><label for="text">Dataset</label><textarea id="text" name="text" spellcheck="false" rows="7" placeholder="Paste FASTA, DNA, or sequence,label CSV" required>{{ sample }}</textarea>{% if split_errors|default({}) and split_errors.get('text') %}<p class="form-error" role="alert">{{ split_errors.text }}</p>{% endif %}</div>
 <div class="dataset-source">
 <div class="field"><label for="file">Or upload a file</label></div><input id="file" name="file" type="file" accept=".fa,.fasta,.fna,.csv,.txt">
 <p class="model-help">Up to 5,000 sequences and 200,000 total bases. Numeric CSV labels must be finite. No model is loaded.</p>
 </div>
 </div>
 {% else %}
+{% if mode == 'benchmark' %}<div id="standard-benchmark-inputs"{% if benchmark_mode|default('standard') == 'biological' %} hidden{% endif %}>{% endif %}
 {% if mode == 'benchmark' %}
 <label for="kind">Evaluation type</label><select id="kind" name="kind">
 <option value="regression"{% if kind == 'regression' %} selected{% endif %}>Regression</option>
@@ -28,12 +33,14 @@
 <textarea id="text" name="text" spellcheck="false" required>{{ sample }}</textarea>
 <div class="field"><label for="file">Or upload a file</label><input id="file" name="file" type="file" accept=".csv,.txt"></div>
 {% endif %}
-<div class="actions"><button type="submit">Run analysis</button></div>
+{% if mode == 'benchmark' %}</div>{% if biological_evaluation_enabled %}{% include 'biological_controls.html' %}{% endif %}{% endif %}
+{% if mode == 'dataset' %}{% include 'dataset_split_controls.html' %}{% endif %}
+<div class="actions"{% if mode == 'benchmark' %} id="standard-benchmark-actions"{% if benchmark_mode|default('standard') == 'biological' %} hidden{% endif %}{% endif %}{% if mode == 'dataset' %} id="dataset-overview-actions"{% if dataset_mode|default('overview') == 'split' %} hidden{% endif %}{% endif %}><button type="submit"{% if mode == 'dataset' and dataset_mode|default('overview') == 'split' %} disabled{% endif %}>Run analysis</button></div>
 {% if error %}<p id="status" role="alert">{{ error }}</p>{% endif %}
 </form></aside>
 <section class="panel results"><h2>Results</h2>
-{% if result %}
-{% include "saved_run_link.html" %}
+{% if result and benchmark_mode|default('standard') == 'biological' %}{% include 'biological_results.html' %}{% else %}{% if result and dataset_mode|default('overview') == 'split' %}{% include 'dataset_split_results.html' %}{% else %}{% if result %}
+{% include "saved_run_link.html" %}{% include "genomic_result.html" %}
 {% if mode == 'dataset' %}
 <div class="metrics dataset-metrics">{% for label,value in result.metrics.items() %}<div>{{ label }}<strong>{{ '{:,}'.format(value) }}</strong></div>{% endfor %}</div>
 <div class="dataset-notes">{% for note in result.warnings %}<p class="notice">{{ note }}</p>{% endfor %}</div>
@@ -59,5 +66,5 @@
 <div class="actions"><button id="download-record" type="button">Download JSON</button></div>
 <script id="run-record" type="application/json">{{ result|tojson }}</script><script defer src="/static/analysis.js"></script>
 {% else %}<div class="empty"><strong>{{ 'Get to know your dataset' if mode == 'dataset' else 'Make sense of your data' }}</strong><p>{{ 'Load an example or upload DNA / labeled sequences to inspect composition, duplicates, and label balance before model development.' if mode == 'dataset' else 'Upload your CSV data or load an example to see summaries and downloadable results.' }}</p></div>{% endif %}
-</section></div>{% endblock %}
-{% block scripts %}{% endblock %}
+{% endif %}{% endif %}</section></div>{% endblock %}
+{% block scripts %}{% if mode == 'benchmark' and biological_evaluation_enabled %}<script defer src="{{ url_for('static',filename='biological-evaluation.js') }}"></script>{% endif %}{% if mode == 'dataset' %}<script defer src="{{ url_for('static',filename='dataset-splitting.js') }}"></script>{% endif %}{% endblock %}

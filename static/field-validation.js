@@ -75,7 +75,8 @@
         field.addEventListener('change', async () => {
           const file = field.files?.[0];
           if (!file) return;
-          const limit = field.id === 'picture' ? 400000 : 550000;
+          const configuredLimit = Number(field.dataset.maxBytes);
+          const limit = Number.isFinite(configuredLimit) && configuredLimit > 0 ? configuredLimit : field.id === 'picture' ? 400000 : 550000;
           try {
             if (file.size > limit) throw new Error(`Choose a file under ${(limit / 1000).toFixed(0)} KB.`);
             await file.slice(0, 1).arrayBuffer();

@@ -1,0 +1,3 @@
+{% if result.genomic_provenance and result.genomic_provenance.input_type == 'VCF' %}
+<details><summary>Genomic variant identities</summary><p class="model-help">Analysis IDs link predictions to the original VCF records. Repeated IDs and comma-separated ALT receive distinct analysis IDs; each allele is evaluated independently.</p><div class="table-scroll"><table><thead><tr><th>Analysis ID</th><th>VCF ID</th><th>Chromosome</th><th>Position (1-based)</th><th>REF</th><th>ALT</th></tr></thead><tbody>{% for row in result.genomic_provenance.records %}<tr><td>{{ row.analysis_id|default(row.id) }}</td><td>{{ row.variant_id }}</td><td>{{ row.chrom }}</td><td>{{ row.pos }}</td><td>{{ row.ref }}</td><td>{{ row.alt }}</td></tr>{% endfor %}</tbody></table></div></details>
+{% endif %}

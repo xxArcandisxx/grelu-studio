@@ -8,7 +8,26 @@ import numpy as np
 from core.stats import auroc, expected_calibration_error, pearson, spearman
 from core.dataset import dataset_overview
 
+from feature_flags import biological_evaluation_enabled, require_biological_evaluation
+
 research = Blueprint("research", __name__)
+
+
+@research.context_processor
+def feature_visibility():
+    return {'biological_evaluation_enabled': biological_evaluation_enabled()}
+
+
+@research.before_request
+def guard_biological_access():
+    if request.endpoint in {'research.prediction_sources', 'research.prediction_source',
+                            'research.biological_export', 'research.held_out_predict'}:
+        require_biological_evaluation()
+    elif request.endpoint == 'research.run' and request.view_args.get('mode') == 'benchmark':
+        # Reject even conflicting/duplicate mode declarations while disabled.
+        if 'biological' in request.args.getlist('benchmark_mode') + request.form.getlist('benchmark_mode'):
+            require_biological_evaluation()
+
 PAGES = {
     "benchmark": ("Benchmark Evaluation", "Compare prediction scores against measured values. Upload CSV with observed and predicted columns."),
     "tracks": ("Track Analysis", "Compare numerical tracks across matched rows. Upload a CSV with two to sixteen numeric columns."),
@@ -95,9 +114,30 @@ def track_analysis(text):
 def run(mode):
     if mode not in PAGES:
         abort(404)
+    if mode == 'benchmark':
+        benchmark_mode=request.form.get('benchmark_mode',request.args.get('benchmark_mode','standard'))
+        if benchmark_mode not in ('standard','biological'):abort(400,description='Choose Standard Benchmark or Biological Evaluation.')
+        if benchmark_mode=='biological':
+            from biological_views import biological_page
+            return biological_page()
+    if mode == 'dataset':
+        dataset_mode = request.form.get('dataset_mode', request.args.get('dataset_mode','overview'))
+        if dataset_mode not in ('overview','split'):
+            abort(400,description='Choose Dataset Overview or Dataset Splitting & Leakage Detection.')
+        if dataset_mode == 'split':
+            from dataset_split_views import split_page
+            return split_page()
     title, description = PAGES[mode]
     sample = request.form.get("text", "")
     kind = request.form.get("kind", "fasta" if mode == "dataset" else "regression")
+    from core.genomic_forms import reference_context
+    genomic_context = reference_context() if mode == 'dataset' else {}
+    genomic_provenance = None
+    if mode == 'dataset':
+        from core.genomic_forms import uploaded_region_prefill
+        prefill = uploaded_region_prefill() if request.method == 'GET' else None
+        if prefill:
+            sample = prefill['text']; kind = 'bed'; genomic_context['reference_id'] = prefill['reference_id']
     result, tables, error, status = None, [], None, 200
     if request.method == "POST":
         try:
@@ -107,23 +147,78 @@ def run(mode):
                 if mode == "dataset":
                     kind = "fasta"
             elif upload and upload.filename:
-                sample = upload.read().decode("utf-8-sig")
+                if mode == 'dataset' and kind == 'bed':
+                    from core.genomic_forms import read_upload
+                    sample = read_upload(upload)
+                else:
+                    sample = upload.read().decode("utf-8-sig")
             if mode == "benchmark":
                 result, tables = benchmark(sample, kind)
             elif mode == "dataset":
-                result, tables = dataset_overview(sample, kind)
+                if kind == 'bed':
+                    from core.genomic_forms import bed_text
+                    normalized, genomic_provenance = bed_text(genomic_context['reference_id'], sample)
+                    result, tables = dataset_overview(normalized, 'fasta')
+                else:
+                    result, tables = dataset_overview(sample, kind)
             else:
                 result, tables = track_analysis(sample)
             result["analysis"] = mode
         except (ValueError, csv.Error, UnicodeError) as exc:
             error, status = str(exc), 400
     if result is not None:
+        genomic_form = {}
+        if genomic_provenance:
+            result['genomic_provenance'] = genomic_provenance
+            genomic_form['reference_genome'] = genomic_context['reference_id']
         from experiment_store import save_experiment
         result["saved_run_id"] = save_experiment(title, mode, result, request.path,
-            {"text": sample, "kind": kind}, {"tables": [
+            {"text": sample, "kind": kind, **genomic_form}, {"tables": [
                 {"title": name, "headings": headings, "rows": list(rows)} for name, headings, rows in tables]})
     page = render_template("research.html", mode=mode, title=title, description=description,
-                           sample=sample, kind=kind, result=result, tables=tables, error=error)
+                           sample=sample, kind=kind, result=result, tables=tables, error=error, input_type=kind,
+                           dataset_mode='overview', split_values={}, split_errors={}, **genomic_context)
     response = make_response(page, status)
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@research.get('/research/dataset/splits/<identifier>/<artifact>')
+def dataset_export(identifier, artifact):
+    from dataset_split_views import download_split
+    return download_split(identifier, artifact)
+
+
+@research.post('/research/dataset/splits/<identifier>/training')
+def training_handoff(identifier):
+    from training_split_views import create_handoff
+    return create_handoff(identifier)
+
+
+@research.get('/research/benchmark/prediction-sources')
+def prediction_sources():
+    from flask import jsonify
+    from biological_views import source_options
+    response=jsonify(sources=source_options());response.headers['Cache-Control']='no-store';return response
+
+
+@research.get('/research/benchmark/predictions/<identifier>')
+def prediction_source(identifier):
+    from flask import jsonify
+    from biological_views import public_source
+    from core.biological_evaluation import EvaluationError
+    try:response=jsonify(public_source(identifier))
+    except EvaluationError as exc:return jsonify(error=str(exc)),400
+    response.headers['Cache-Control']='no-store';return response
+
+
+@research.get('/research/benchmark/biological/<identifier>/<artifact>')
+def biological_export(identifier,artifact):
+    from biological_views import download
+    return download(identifier,artifact)
+
+
+@research.post('/research/benchmark/held-out/<identifier>/predict')
+def held_out_predict(identifier):
+    from biological_lineage import start_held_out_prediction
+    return start_held_out_prediction(identifier)

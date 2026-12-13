@@ -1,0 +1,14 @@
+{% set sv = split_values|default({}) %}{% set se = split_errors|default({}) %}
+<div id="dataset-split-controls"{% if dataset_mode != 'split' %} hidden{% endif %}>
+<label for="split-method">Split method</label><select id="split-method" name="split_method"{% if dataset_mode != 'split' %} disabled{% endif %}><option value="group_random"{% if sv.get('split_method','group_random') == 'group_random' %} selected{% endif %}>Group-aware random splitting</option><option value="chromosome"{% if sv.get('split_method') == 'chromosome' %} selected{% endif %}>Chromosome-based splitting (explicit metadata required)</option></select>
+{% if se.get('split_method') %}<p class="form-error" role="alert">{{ se.split_method }}</p>{% endif %}
+<div class="dataset-split-grid">
+{% for key,label,default in [('train_percent','Training %','80'),('validation_percent','Validation %','10'),('test_percent','Test %','10'),('seed','Random seed','0')] %}<div><label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" value="{{ sv.get(key,default) }}" inputmode="{{ 'numeric' if key == 'seed' else 'decimal' }}"{% if dataset_mode != 'split' %} disabled{% endif %}>{% if se.get(key) %}<p class="form-error" role="alert">{{ se[key] }}</p>{% endif %}</div>{% endfor %}
+</div><p class="model-help">Percentages must total 100%. Related records stay together; actual proportions may differ. For chromosome splitting, percentages are comparison targets and the seed does not change your assignments.</p>
+<div id="dataset-chromosomes"{% if sv.get('split_method') != 'chromosome' %} hidden{% endif %}>
+{% for subset,label in [('train','Training chromosomes'),('validation','Validation chromosomes'),('test','Test chromosomes')] %}{% set key = subset ~ '_chromosomes' %}<label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" value="{{ sv.get(key,'') }}" placeholder="Comma-separated, e.g. chr1,chr2"{% if dataset_mode != 'split' %} disabled{% endif %}>{% if se.get(key) %}<p class="form-error" role="alert">{{ se[key] }}</p>{% endif %}{% endfor %}
+</div>
+<p id="dataset-split-format-help" class="model-help" role="status" aria-live="polite">FASTA IDs must be unique. Headers are not treated as coordinates. CSV requires sequence,label and preserves optional id and other columns. Genomic checks require explicit assembly,chrom,start,end (zero-based, half-open); intervals must span the DNA length.</p>
+<p class="notice">Single Dataset training creates its own 80/20 split (seed 0). Use Prepared Dataset Splits to preserve these assignments; labeled successful splits can open Model Training directly. Keep test files held out.</p>
+<div class="actions"><button type="submit" class="quiet" name="split_action" value="analyze"{% if dataset_mode != 'split' %} disabled{% endif %}>Analyze Leakage</button><button type="submit" name="split_action" value="generate"{% if dataset_mode != 'split' %} disabled{% endif %}>Generate Splits</button></div>
+</div>

@@ -116,7 +116,9 @@ form.addEventListener("submit", async (event) => {
   try {
     const data = await getJson("/api/compare", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(["model", "reference", "alternate"].map((key) => [key, element(key).value]))),
+      body: JSON.stringify(element('input-type')?.value === 'vcf'
+        ? {model: element('model').value, input_type: 'vcf', reference_genome: element('reference-genome').value, vcf: element('vcf').value}
+        : Object.fromEntries(["model", "reference", "alternate"].map((key) => [key, element(key).value]))),
     });
     if (current !== generation) return;
     result = data;
@@ -132,6 +134,11 @@ form.addEventListener("submit", async (event) => {
       "Model used " + actual;
     element("context").textContent = "Position " + data.inputs.position + " · " +
       data.inputs.substitution + " · " + data.inputs.reference.length + " bp · " + data.runtime_s + " s";
+    const genomic = data.genomic_provenance;
+    if (genomic) {
+      const variant = genomic.records[0];
+      element('context').textContent += ` · ${genomic.reference.id} (${genomic.reference.assembly}) · ${variant.chrom}:${variant.pos} ${variant.ref}→${variant.alt} · VCF ID ${variant.variant_id}`;
+    }
     const notes = ["Reverse-complement scores check how predictions change when the DNA window is read on the opposite strand. They are a consistency check.",
       ...data.evidence.map((entry) => entry.name + " — " + entry.message), ...data.warnings];
     element("evidence").replaceChildren(...notes.map((note) => {

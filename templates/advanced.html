@@ -7,11 +7,17 @@
 <form method="post" enctype="multipart/form-data" id="advanced-form">
 {% include 'model_select.html' %}
 {% include 'example_controls.html' %}
-<div class="field"><label for="text">{{ 'Variant table (CSV)' if mode == 'batch-variants' else 'Seed sequence (DNA or FASTA)' if mode == 'design' else 'Reference sequence (DNA or FASTA)' }}</label></div>
-<textarea id="text" name="text" spellcheck="false" rows="7" data-sequence-input="{{ 'csv' if mode == 'batch-variants' else 'single' }}" placeholder="{{ 'variant_id,sequence,pos,ref,alt' if mode == 'batch-variants' else 'Paste one full-length sequence or FASTA record' }}" required>{{ values.text }}</textarea>
-<div class="field"><label for="file">Or upload {{ 'CSV' if mode == 'batch-variants' else 'FASTA' }}</label><input type="file" id="file" name="file" accept="{{ '.csv,.txt' if mode == 'batch-variants' else '.fa,.fasta,.fna,.txt' }}"></div>
+{% if mode != 'batch-variants' %}{% include 'genomic_controls.html' %}{% endif %}
 {% if mode == 'batch-variants' %}
-<p class="model-help">Required columns: <code>variant_id, sequence, pos, ref, alt</code>. Positions are 1-based within each full-length reference sequence. Up to 24 rows; single-base substitutions only.</p>
+<label for="batch-input-type">Input format</label><select id="batch-input-type" name="input_type"><option value="csv"{% if input_type != 'vcf' %} selected{% endif %}>CSV variant table</option><option value="vcf"{% if input_type == 'vcf' %} selected{% endif %}>VCF variants (multiple records / ALT alleles)</option></select>
+<div id="batch-reference-choice"{% if input_type != 'vcf' %} hidden{% endif %}><label for="batch-reference-genome">Reference genome</label><select id="batch-reference-genome" name="reference_genome">{% if reference_id and reference_id not in reference_choices %}<option value="{{ reference_id }}" selected>Unavailable reference — choose another explicitly</option>{% endif %}{% for uploaded in (false,true) %}<optgroup label="{{ 'Uploaded genomes' if uploaded else 'Installed references' }}">{% for key, ref in reference_choices.items() if ref.get('uploaded',false) == uploaded %}<option data-uploaded="{{ 'true' if ref.get('uploaded',false) else 'false' }}" value="{{ key }}"{% if key == reference_id %} selected{% endif %}>{{ ref.get('name', key) }} ({{ ref.get('assembly', '') }}){% if ref.get('uploaded',false) %} · {{ key[-8:] }}{% endif %}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+<p id="batch-vcf-help" class="model-help"{% if input_type != 'vcf' %} hidden{% endif %}>Up to 10 independent SNV alleles, including comma-separated ALT; CPU limits apply.</p>
+{% endif %}
+<div class="field"><label for="text">{{ 'BED interval (one model-length region)' if input_type == 'bed' else 'Variants (VCF)' if mode == 'batch-variants' and input_type == 'vcf' else 'Variant table (CSV)' if mode == 'batch-variants' else 'Seed sequence (DNA or FASTA)' if mode == 'design' else 'Reference sequence (DNA or FASTA)' }}</label></div>
+<textarea id="text" name="text" spellcheck="false" rows="7" data-sequence-input="{{ 'csv' if mode == 'batch-variants' else 'single' }}" placeholder="{{ 'Paste one model-length BED interval' if input_type == 'bed' else 'Paste VCF with a tab-delimited #CHROM header' if mode == 'batch-variants' and input_type == 'vcf' else 'variant_id,sequence,pos,ref,alt' if mode == 'batch-variants' else 'Paste one full-length sequence or FASTA record' }}" required>{{ values.text }}</textarea>
+<div class="field"><label for="file">Or upload {{ 'VCF' if mode == 'batch-variants' and input_type == 'vcf' else 'CSV' if mode == 'batch-variants' else 'FASTA' }}</label><input type="file" id="file" name="file" accept="{{ '.bed,.txt' if input_type == 'bed' else '.vcf,.txt' if mode == 'batch-variants' and input_type == 'vcf' else '.csv,.txt' if mode == 'batch-variants' else '.fa,.fasta,.fna,.txt' }}"></div>
+{% if mode == 'batch-variants' %}
+<p class="model-help" id="batch-csv-help"{% if input_type == 'vcf' %} hidden{% endif %}>Required columns: <code>variant_id, sequence, pos, ref, alt</code>. Positions are 1-based within each full-length reference sequence. Up to 24 rows; single-base substitutions only.</p>
 <div class="field"><label for="shuffles">Background shuffles per variant</label></div><input type="number" id="shuffles" name="shuffles" value="{{ values.shuffles }}" min="0" max="100" required>
 <p class="model-help">0 skips background testing. With n shuffles, the smallest empirical p-value is 1/(n+1). The CPU budget limits large combinations of variants and shuffles.</p>
 {% else %}
@@ -35,7 +41,7 @@
 </form></aside>
 <section class="panel results" id="advanced-results" aria-labelledby="results-title"><div class="result-header"><h2 id="results-title">{{ 'Design results' if mode == 'design' else 'Variant effects' if mode == 'batch-variants' else 'Input contributions' if mode == 'attribution' else 'Substitution map' }}</h2>{% if result %}<span class="result-badge">Analysis complete</span>{% endif %}</div>
 {% if result %}
-{% include "saved_run_link.html" %}
+{% include "saved_run_link.html" %}{% include "genomic_result.html" %}
 <p class="notice">Model used: {{ result.actual_model }} · {{ result.runtime_s }} s</p>
 {% if mode == 'design' %}
 {% for design in result.results.designs %}
@@ -68,4 +74,4 @@
 {% else %}<div class="empty"><strong>{{ 'A sequence with potential' if mode == 'design' else 'Explore many variants at once' if mode == 'batch-variants' else 'Inspect local model sensitivity' if mode == 'attribution' else 'Every base tells a story' }}</strong><p>{{ 'Load an example, choose your objective, and follow the sequence as the model accepts edits.' if mode == 'design' else 'Load an example or upload your data. Results include model provenance and exportable analysis records.' }}</p></div>{% endif %}
 </section></div>
 {% endblock %}
-{% block scripts %}<script defer src="/static/analysis.js"></script><script defer src="/static/advanced.js"></script>{% endblock %}
+{% block scripts %}<script defer src="/static/analysis.js"></script><script defer src="/static/advanced.js"></script>{% if mode == 'batch-variants' %}<script defer src="/static/batch-input.js"></script>{% endif %}{% endblock %}

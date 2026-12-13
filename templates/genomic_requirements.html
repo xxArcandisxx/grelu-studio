@@ -1,0 +1,26 @@
+{# Format-specific requirements shared by the coordinate input forms. #}
+{% set bed_help = {
+ 'qc': 'Provide 1–10 BED intervals. Different lengths are supported; model-length mismatches are reported by QC without resizing.',
+ 'attribution': 'Provide exactly one BED interval spanning the selected model input length. Attribution operates on one sequence.',
+ 'design': 'Provide exactly one BED interval spanning the selected model input length. Design operates on one editable seed sequence.',
+ 'mutagenesis': 'Provide exactly one BED interval spanning the selected model input length. Mutagenesis operates on one reference sequence.',
+ 'pwm-scan': 'Provide 1–10 BED intervals for standard scanning. Different lengths are supported; scan at most 50,000 total bases.',
+ 'motifs': 'Provide 1–10 BED intervals. Different lengths are supported; analyze at most 50,000 total bases. No model-length requirement.',
+ 'dataset': 'Provide 1–10 BED intervals. Different lengths are supported; at most 200,000 total extracted bases. BED supplies sequences without labels.',
+ 'genomic-input': 'Provide 1–10 BED intervals, each exactly the target sequence length. Preview extracts each interval independently.'
+}.get(mode, '') %}
+{% set vcf_help = {
+ 'multi-allelic': 'Provide one genomic locus with one or more alternate alleles. Multiple alternatives at the same position are supported: comma-separated ALT (for example A,C,G) or separate same-position records. Up to 10 expanded alleles are evaluated independently. Variants at different positions are not accepted here; use Variant Prioritization or Batch Variant Analysis. No combinations are inferred.',
+ 'prioritize': 'Provide 1–10 independent VCF SNV alleles, including records at different positions or chromosomes and comma-separated ALT. Each allele uses its own reference window. Rank by absolute predicted effect within each output track; signed effects are preserved.',
+ 'batch-variants': 'Provide multiple VCF records and/or comma-separated ALT, up to 10 expanded SNV alleles. Each allele uses its own reference window. A,C,G counts as three alleles. The CPU budget is 256 sequence evaluations for the compact CNN or 48 for other models: alleles × (4 + 2 × shuffles). No combinations or phasing are inferred.',
+ 'variants': 'Provide exactly one VCF record with one ALT allele for one reference/alternate comparison. Multiple records or comma-separated ALT are not supported in this view; use Variant Prioritization or Batch Variant Analysis.',
+ 'allele-specific': 'Provide exactly one VCF record with one ALT allele for one reference/alternate comparison. Multiple records or comma-separated ALT require Variant Prioritization or Batch Variant Analysis.',
+ 'pwm-scan': 'Provide exactly one VCF record with one ALT allele for Variant Motif Comparison. Multiple records or comma-separated ALT are not supported in this pair view. Choose the window length explicitly; scored motif-window limits also apply.',
+ 'genomic-input': 'Provide 1–10 expanded VCF SNV alleles. Multiple records and comma-separated ALT are extracted independently; A,C,G counts as three alleles. Each window has the target sequence length. No combinations or phasing are inferred.'
+}.get(mode, '') %}
+<div id="genomic-requirements"{% if input_type|default('bed' if mode == 'genomic-input' else 'sequence') != 'bed' and kind|default('') != 'bed' %} hidden{% endif %}
+ data-bed-help="{{ bed_help }}" data-vcf-help="{{ vcf_help }}">
+<p class="model-help" id="genomic-input-help">{{ bed_help if input_type|default('bed' if mode == 'genomic-input' else '') == 'bed' or kind|default('') == 'bed' else vcf_help }}</p>
+<p class="model-help" id="genomic-format-help">BED uses zero-based, half-open intervals. VCF uses one-based positions and requires a tab-delimited #CHROM header. VCF supports A/C/G/T SNVs only; REF must match the selected reference. Indels and symbolic alleles are rejected. Windows crossing chromosome boundaries are rejected without padding or shifting. Genomic input: at most 100,000 bytes, 20,000 bases per window and 200,000 total extracted bases (VCF counts both reference and alternate).</p>
+<p class="model-help" id="genomic-example-help">Load example fills the existing {{ 'CSV' if mode == 'batch-variants' else 'DNA / FASTA' }} example and switches the input type. Paste or upload genomic records to use the selected reference.</p>
+</div>

@@ -87,8 +87,6 @@ inputs/datasets/gm12878/biological/dnase.csv
 inputs/datasets/gm12878/biological/dsqtl.csv
 inputs/datasets/gm12878/biological/website-inputs/
 
-#use-and-throw folders
-prompts/
 
 # Bundled synthetic My Genomes demo (2,540 bp; not a user genome).
 !static/examples/grelu_custom_genome_browser_test.fa

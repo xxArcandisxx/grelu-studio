@@ -198,7 +198,7 @@ class DatasetSplittingWebTests(unittest.TestCase):
 
     def test_production_javascript_mode_and_upload_validation(self):
         import shutil,subprocess
-        node=shutil.which('node') or '.test-tools/venv/lib/python3.14/site-packages/playwright/driver/node'
+        node=shutil.which('node') or ''
         if not Path(node).is_file():self.skipTest('JavaScript runtime unavailable')
         for args in ([node,'--check','static/dataset-splitting.js'],[node,'tests/check_dataset_splitting.js']):
             completed=subprocess.run(args,capture_output=True,text=True)

@@ -8,8 +8,8 @@ from flask import Blueprint, current_app, jsonify, request, session
 from core.genomic_inputs import IndexedFasta, MAX_INPUT_BYTES, extract_bed, extract_vcf
 
 genomic = Blueprint('genomic', __name__)
-SYNTHETIC = Path(__file__).resolve().parent / 'tests/fixtures/genomic_synthetic.txt'
-LOCAL_CHR11 = Path(__file__).resolve().parent / 'references/hg38/chr11.fa'
+SYNTHETIC = Path(__file__).resolve().parent / 'inputs/references/synthetic/genomic_synthetic.txt'
+LOCAL_CHR11 = Path(__file__).resolve().parent / 'inputs/references/hg38/chr11.fa'
 
 
 def transfer_path():

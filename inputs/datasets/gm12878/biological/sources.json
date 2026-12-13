@@ -4,35 +4,35 @@
   "sources": {
     "intervals.bed": {
       "url": "https://huggingface.co/datasets/Genentech/GM12878_dnase-data/resolve/5b0d0f4527d067e3f50d8f56020b119db8070a4e/intervals.bed",
-      "file": "datasets/gm12878/biological/source/intervals.bed",
+      "file": "inputs/datasets/gm12878/biological/source/intervals.bed",
       "bytes": 10387097,
       "sha256": "09254abd2dab033de3cd3b5e02cd8c3a80d85409c66679c4a94cce2f075435d3",
       "md5": "6914e64fa4f34e928b6b29407736ce77"
     },
     "hg38.2bit": {
       "url": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.2bit",
-      "file": "datasets/gm12878/biological/source/hg38.2bit",
+      "file": "inputs/datasets/gm12878/biological/source/hg38.2bit",
       "bytes": 835393456,
       "sha256": "1f67aaa17a77b327738fe750ab37430a85dddf73c7d9189385ad1839259acec0",
       "md5": "dcc3ea27079aa6dc3f9deccd7275e0f8"
     },
     "hg19.2bit": {
       "url": "https://hgdownload.soe.ucsc.edu/goldenPath/hg19/bigZips/hg19.2bit",
-      "file": "datasets/gm12878/biological/source/hg19.2bit",
+      "file": "inputs/datasets/gm12878/biological/source/hg19.2bit",
       "bytes": 816241703,
       "sha256": "797bdb4391cbe23bd30268d41d0d86676fd7b36b7f8e76797b1882d585766fa3",
       "md5": "bcdbfbe9da62f19bee88b74dabef8cd3"
     },
     "ENCFF093VXI.bigWig": {
       "url": "https://www.encodeproject.org/files/ENCFF093VXI/@@download/ENCFF093VXI.bigWig",
-      "file": "datasets/gm12878/biological/source/ENCFF093VXI.bigWig",
+      "file": "inputs/datasets/gm12878/biological/source/ENCFF093VXI.bigWig",
       "bytes": 779819333,
       "sha256": "924d3bedbaf4c7dd766065dd7bb63b3061f5194a9256dce5e38e6b1583eff0a0",
       "md5": "96d6a8647e744d96738531401108bfe2"
     },
     "dsqtl.xlsx": {
       "url": "https://static-content.springer.com/esm/art%3A10.1038%2Fng.3331/MediaObjects/41588_2015_BFng3331_MOESM26_ESM.xlsx",
-      "file": "datasets/gm12878/biological/source/dsqtl.xlsx",
+      "file": "inputs/datasets/gm12878/biological/source/dsqtl.xlsx",
       "bytes": 3850045,
       "sha256": "68c5e8b74aff7ad3205096b97d16a28ed521b0fabcd3e464a369d5ef5f2e8b6c",
       "md5": "ca709b9bbe28a145d2bb2f9dd0b52693"

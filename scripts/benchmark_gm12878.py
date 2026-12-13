@@ -1,7 +1,7 @@
 """Reproduce small, fixed GM12878 biological benchmarks without changing the app.
 
 Run with the project Python. ``prepare`` downloads public sources (~2.4 GB);
-``evaluate`` uses only local data/checkpoints. See datasets/gm12878/biological/README.md.
+``evaluate`` uses only local data/checkpoints. See inputs/datasets/gm12878/biological/README.md.
 """
 import argparse
 import csv
@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-DATA = ROOT / 'datasets/gm12878/biological'
+DATA = ROOT / 'inputs/datasets/gm12878/biological'
 REVISION = '9f2aaba3e04c5b7324a239c7af53fc4732cb2c3e'
 DATA_REVISION = '5b0d0f4527d067e3f50d8f56020b119db8070a4e'
 XLSX = 'https://static-content.springer.com/esm/art%3A10.1038%2Fng.3331/MediaObjects/41588_2015_BFng3331_MOESM26_ESM.xlsx'

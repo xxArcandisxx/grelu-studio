@@ -75,7 +75,7 @@ class GenomeExampleTests(unittest.TestCase):
         self.assertEqual(self.upload(b'not FASTA',name='Demo_Genome_01',filename=EXAMPLE.name).status_code,400)
 
     def test_file_population_javascript_without_browser(self):
-        node=shutil.which('node') or '.test-tools/venv/lib/python3.14/site-packages/playwright/driver/node'
+        node=shutil.which('node') or ''
         if not Path(node).is_file():self.skipTest('JavaScript runtime unavailable')
         result=subprocess.run([node,'--check','static/my-genomes.js'],capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stderr)
         result=subprocess.run([node,'tests/check_genome_example.js'],capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stderr)

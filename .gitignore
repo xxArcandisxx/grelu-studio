@@ -9,6 +9,9 @@ venv/
 .env
 *.env
 
+# Local credentials and agent configuration.
+/.aws/
+
 # Engine outputs
 runs/
 
@@ -22,6 +25,9 @@ instance/
 *.ckpt
 *.pt
 *.pth
+*.safetensors
+checkpoints/
+.ipynb_checkpoints/
 *.fa
 *.fasta
 *.fa.gz
@@ -38,9 +44,11 @@ instance/
 .DS_Store
 Thumbs.db
 
-# Small synthetic acceptance inputs belong with the test suite.
-!test-inputs/quick-demo-200bp/*.fasta
-!test-inputs/trained-model-2114bp/*.fasta
+# Bundled website examples are small synthetic inputs.
+!inputs/examples/quick-demo-200bp/*.fasta
+!inputs/examples/trained-model-2114bp/*.fasta
+# The multi-allelic website example reads this bounded reference sequence.
+!inputs/datasets/gm12878/derived-tests/seed.fasta
 
 # Local browser test artifacts and isolated test state.
 test-results/
@@ -48,14 +56,72 @@ test-results/
 # Optional isolated browser-test tooling (not application dependencies).
 .test-tools/
 
+
+# Test suites, browser verification and generated coverage artifacts.
+/tests/
+/Testing/
+test_*.py
+*_test.py
+*.test.js
+*.test.ts
+*.spec.js
+*.spec.ts
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+coverage/
+playwright-report/
+blob-report/
+/scripts/setup_browser_qa.py
+/scripts/generate_website_fixtures.py
+/scripts/verify_gm12878_website.py
+/scripts/audit_phase1.py
+
+# inputs/examples contains live website example data; retain those inputs.
+
 # Downloaded biological benchmark sources and sequence-containing tables.
-datasets/gm12878/biological/source/
-datasets/gm12878/biological/dnase.csv
-datasets/gm12878/biological/dsqtl.csv
-datasets/gm12878/biological/website-inputs/
+inputs/datasets/gm12878/biological/source/
+inputs/datasets/gm12878/biological/dnase.csv
+inputs/datasets/gm12878/biological/dsqtl.csv
+inputs/datasets/gm12878/biological/website-inputs/
 
 #use-and-throw folders
 prompts/
 
 # Bundled synthetic My Genomes demo (2,540 bp; not a user genome).
 !static/examples/grelu_custom_genome_browser_test.fa
+
+# Environment variants; keep shareable templates
+.env.*
+!.env.example
+!.env.sample
+
+# SQLite journals and temporary files
+*.db-*
+*.sqlite3-*
+*.sqlite
+*.sqlite-*
+
+# Logs and editor backups
+*.log
+*.tmp
+*.swp
+*.swo
+*~
+
+# Python build and tool caches
+/build/
+/dist/
+.cache/
+.ruff_cache/
+.mypy_cache/
+
+# Additional sequence files and generated indexes
+*.fna
+*.fna.gz
+*.fasta.gz
+*.fa.fai
+*.fasta.fai
+*.gzi

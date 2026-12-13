@@ -43,7 +43,7 @@ def _fasta(rows):
 
 
 def _fixture(relative, fallback):
-    path = ROOT / 'test-inputs' / relative
+    path = ROOT / 'inputs/examples' / relative
     return path.read_text() if path.is_file() else fallback()
 
 
@@ -145,7 +145,7 @@ def build_example(workflow, query):
         if not candidates:
             raise ValueError('No verified Genentech GM12878 DNase model is available. Configure the verified checkpoint or install the model in Model Zoo to use this 2,114-bp example.')
         model = query.get('model') if query.get('model') in candidates else sorted(candidates)[0]
-        path = ROOT / 'datasets/gm12878/derived-tests/seed.fasta'
+        path = ROOT / 'inputs/datasets/gm12878/derived-tests/seed.fasta'
         if not path.is_file():
             raise ValueError('The GM12878 reference example file is unavailable.')
         reference = parse_single(path.read_text(), 'example reference')

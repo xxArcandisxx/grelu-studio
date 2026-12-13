@@ -214,7 +214,7 @@ with app.app_context():
 
     def test_uploaded_region_javascript_and_syntax(self):
         import shutil,subprocess
-        node=shutil.which('node') or '.test-tools/venv/lib/python3.14/site-packages/playwright/driver/node'
+        node=shutil.which('node') or ''
         if not Path(node).exists():self.skipTest('JavaScript runtime unavailable')
         for path in ('static/uploaded-region.js','static/my-genomes.js'):
             result=subprocess.run([node,'--check',path],text=True,capture_output=True);self.assertEqual(result.returncode,0,result.stderr)

@@ -19,7 +19,7 @@ import traceback
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-DATA = ROOT / 'datasets/gm12878'
+DATA = ROOT / 'inputs/datasets/gm12878'
 FIXTURES = DATA / 'derived-tests'
 CASES = ['quality', 'prediction', 'variant-comparison', 'batch-variants', 'alleles',
          'prioritization', 'mutagenesis', 'attribution', 'motifs', 'pwm', 'simulation',
@@ -152,7 +152,7 @@ def worker(case, output):
         details['limitations']=['Exact pattern derived from the reference sequence; k-mer enrichment is exploratory.']
     elif case=='pwm':
         data=run('/pwm-scan',{'text':all_text,'threshold':'0.8','background':'0.25,0.25,0.25,0.25','smoothing':'0.1'},
-            {'matrix-file':ROOT/'test-inputs/new-workflows/pwm-motifs.jaspar'})
+            {'matrix-file':ROOT/'inputs/examples/new-workflows/pwm-motifs.jaspar'})
         assert data['motifs']
         details['limitations']=['Explicitly synthetic JASPAR-format matrix; no annotated biological motif matrix supplied.']
     elif case=='simulation':
@@ -199,9 +199,9 @@ def worker(case, output):
             details['limitations']=['Original DNase model versus synthetic-GC fine-tuned checkpoint; different target scales, descriptive comparison only.']
     elif case=='evaluation':
         for kind,name in [('regression','09a_Benchmark_Evaluation_regression.csv'),('binary','09b_Benchmark_Evaluation_binary_classification.csv')]:
-            data=run('/research/benchmark',{'kind':kind},{'file':ROOT/'test-inputs'/name})
+            data=run('/research/benchmark',{'kind':kind},{'file':ROOT/'inputs/examples'/name})
             assert data['metrics']
-        data=run('/research/tracks',upload={'file':ROOT/'test-inputs/10_Track_Analysis_three_numeric_tracks.csv'})
+        data=run('/research/tracks',upload={'file':ROOT/'inputs/examples/10_Track_Analysis_three_numeric_tracks.csv'})
         assert data['pearson']
         details['limitations']=['Evaluation/track tools checked with bundled synthetic numeric fixtures. BED contains no measured DNase targets; GM12878 accuracy, AUROC, and biological track concordance were not evaluated.']
     # Check archive privacy and real exports for completed runs in every phase.

@@ -2,7 +2,7 @@
 
     .venv/bin/python bed_to_fasta.py
 
-Creates datasets/gm12878/test_10.bed, test_10.fasta, and provenance JSON.
+Creates inputs/datasets/gm12878/test_10.bed, test_10.fasta, and provenance JSON.
 BED starts are zero-based and ends are exclusive. Sequences use the reference
 forward strand. This helper is separate from the website's future BED workflow.
 """
@@ -101,8 +101,8 @@ def convert(bed, output, limit=10, offset=0, genome='hg38', expected_length=2114
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--bed', type=Path, default=Path('datasets/gm12878/intervals.bed'))
-    parser.add_argument('--output', type=Path, default=Path('datasets/gm12878/test_10.fasta'))
+    parser.add_argument('--bed', type=Path, default=Path('inputs/datasets/gm12878/intervals.bed'))
+    parser.add_argument('--output', type=Path, default=Path('inputs/datasets/gm12878/test_10.fasta'))
     parser.add_argument('--limit', type=int, default=10)
     parser.add_argument('--offset', type=int, default=0)
     parser.add_argument('--genome', default='hg38')

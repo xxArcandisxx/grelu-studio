@@ -149,11 +149,11 @@ For a short demonstration, use the 200-base demo model first, then repeat a pred
 
 ### Example inputs
 
-The [test-inputs README](/home/akshadha/Desktop/GRELU-Studio/test-inputs/README.md) describes the supplied examples and expected behavior.
+The [inputs/examples README](/home/akshadha/Desktop/GRELU-Studio/inputs/examples/README.md) describes the supplied examples and expected behavior.
 
-- `test-inputs/quick-demo-200bp/` contains synthetic inputs for the demo CNN.
-- `test-inputs/trained-model-2114bp/` contains inputs matching the pretrained model window.
-- `test-inputs/new-workflows/` contains additional motif, training, and research fixtures.
+- `inputs/examples/quick-demo-200bp/` contains synthetic inputs for the demo CNN.
+- `inputs/examples/trained-model-2114bp/` contains inputs matching the pretrained model window.
+- `inputs/examples/new-workflows/` contains additional motif, training, and research fixtures.
 
 Passing format checks does not establish biological validity.
 
@@ -179,7 +179,7 @@ The supported pretrained example is `Genentech/GM12878_dnase-model`. It uses 2,1
 
 Published benchmark results belong to the original model and dataset. Running this project on synthetic fixtures verifies integration, not biological accuracy.
 
-The [GM12878 dataset guide](/home/akshadha/Desktop/GRELU-Studio/datasets/gm12878/README.md) documents the ten-sequence hg38 execution fixture. The separate [biological benchmark guide](/home/akshadha/Desktop/GRELU-Studio/datasets/gm12878/biological/README.md) documents measured ENCODE DNase and dsQTL evaluation.
+The [GM12878 dataset guide](/home/akshadha/Desktop/GRELU-Studio/inputs/datasets/gm12878/README.md) documents the ten-sequence hg38 execution fixture. The separate [biological benchmark guide](/home/akshadha/Desktop/GRELU-Studio/inputs/datasets/gm12878/biological/README.md) documents measured ENCODE DNase and dsQTL evaluation.
 
 ## Repository structure
 
@@ -197,9 +197,11 @@ GRELU-Studio/
 ├── templates/                 # Jinja templates
 ├── static/                    # CSS, JavaScript, and examples
 ├── tests/                     # Unit, integration, and optional browser checks
-├── scripts/                   # Fixture generation and benchmark helpers
-├── datasets/                  # GM12878 samples and evaluation inputs
-├── test-inputs/               # Synthetic examples and acceptance fixtures
+├── scripts/                   # Benchmark and audit helpers
+├── inputs/
+│   ├── datasets/              # GM12878 samples and evaluation inputs
+│   ├── examples/              # Synthetic examples and acceptance fixtures
+│   └── references/            # Local genomes and synthetic reference
 ├── Testing/                   # Phase-based verification evidence
 ├── Md_files/                  # Supporting project guides and inventories
 ├── run_studio.sh              # Local launcher

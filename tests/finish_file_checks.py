@@ -19,7 +19,7 @@ def main():
     parser.add_argument('--output',required=True)
     args=parser.parse_args()
     output=Path(args.output);output.mkdir(parents=True,exist_ok=True)
-    manifest=json.loads((ROOT/'test-inputs/website-suite/manifest.json').read_text())
+    manifest=json.loads((ROOT/'inputs/examples/website-suite/manifest.json').read_text())
     settings=json.loads((ROOT/manifest['settings']).read_text())
     os.environ.update(OMP_NUM_THREADS='1',MKL_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',
         GRELU_TRAIN_BATCH_SIZE='1',GRELU_SECRET_KEY='isolated-low-memory-test-key',HF_HUB_OFFLINE='1')
@@ -65,7 +65,7 @@ def main():
                     for chunk in checkpoint_response.response:stream.write(chunk)
                 checkpoint_response.close()
                 response=post('/predict',{'model':result['result']['model_key']},
-                    {'file':'test-inputs/trained-model-2114bp/06_Sequence_Prediction_three_records.fasta'})
+                    {'file':'inputs/examples/trained-model-2114bp/06_Sequence_Prediction_three_records.fasta'})
                 assert response.status_code==200,response.text[:500]
                 from test_advanced import record
                 prediction=record(response)
@@ -81,20 +81,20 @@ def main():
                 key=result['result']['model_key']
                 inspected=client.get('/api/model-info?model='+key)
                 assert inspected.status_code==200 and inspected.json['seq_len']==2114
-                prediction=post('/predict',{'model':key},{'file':'test-inputs/trained-model-2114bp/06_Sequence_Prediction_three_records.fasta'})
+                prediction=post('/predict',{'model':key},{'file':'inputs/examples/trained-model-2114bp/06_Sequence_Prediction_three_records.fasta'})
                 assert prediction.status_code==200
                 assert post('/model-zoo',{'action':'remove','key':key}).status_code==200
                 assert client.get('/api/model-info?model='+key).status_code==400
                 details={'id':'model-zoo-cache','mode':'sequential Flask HTTP integration, real cached weights',
                     'fixture':manifest['settings'],'registration':True,'inspection':True,'prediction':True,'removal':True,'remote_downloads_tested':False}
             elif args.case=='persist-create':
-                response=post('/pwm-scan',settings['pwm'],{'sequence-file':'test-inputs/new-workflows/pwm-regions.txt',
-                    'matrix-file':'test-inputs/new-workflows/pwm-motifs.jaspar'})
+                response=post('/pwm-scan',settings['pwm'],{'sequence-file':'inputs/examples/new-workflows/pwm-regions.txt',
+                    'matrix-file':'inputs/examples/new-workflows/pwm-motifs.jaspar'})
                 assert response.status_code==200
                 from test_advanced import record
                 run_id=record(response)['saved_run_id']
                 (state/'continuation.json').write_text(json.dumps({'run_id':run_id,'cookie':client.get_cookie('session').value}))
-                details={'id':'history-persistence-create','fixture':'test-inputs/new-workflows/pwm-motifs.jaspar','run_id':run_id}
+                details={'id':'history-persistence-create','fixture':'inputs/examples/new-workflows/pwm-motifs.jaspar','run_id':run_id}
             else:
                 continuation=json.loads((state/'continuation.json').read_text())
                 client.set_cookie('session',continuation['cookie'])

@@ -1,8 +1,8 @@
 {
   "version": 1,
   "description": "File-only acceptance inputs. No Run example actions or invented numerical responses.",
-  "settings": "test-inputs/website-suite/settings.json",
-  "accounts": "test-inputs/website-suite/account.json",
+  "settings": "inputs/examples/website-suite/settings.json",
+  "accounts": "inputs/examples/website-suite/account.json",
   "cases": [
     {
       "id": "variants-demo",
@@ -10,8 +10,8 @@
       "route": "/variants",
       "model": "demo",
       "files": {
-        "reference-file": "test-inputs/quick-demo-200bp/01a_Predicted_Regulatory_Effects_reference.fasta",
-        "alternate-file": "test-inputs/quick-demo-200bp/01b_Predicted_Regulatory_Effects_alternate.fasta"
+        "reference-file": "inputs/examples/quick-demo-200bp/01a_Predicted_Regulatory_Effects_reference.fasta",
+        "alternate-file": "inputs/examples/quick-demo-200bp/01b_Predicted_Regulatory_Effects_alternate.fasta"
       }
     },
     {
@@ -20,7 +20,7 @@
       "route": "/allele-specific",
       "model": "demo",
       "files": {
-        "file": "test-inputs/quick-demo-200bp/02_Allele_Specific_Regulation_two_haplotypes.fasta"
+        "file": "inputs/examples/quick-demo-200bp/02_Allele_Specific_Regulation_two_haplotypes.fasta"
       }
     },
     {
@@ -29,7 +29,7 @@
       "route": "/prioritize",
       "model": "demo",
       "files": {
-        "file": "test-inputs/quick-demo-200bp/03_Variant_Prioritization_reference_and_two_SNVs.fasta"
+        "file": "inputs/examples/quick-demo-200bp/03_Variant_Prioritization_reference_and_two_SNVs.fasta"
       }
     },
     {
@@ -38,7 +38,7 @@
       "route": "/multi-allelic",
       "model": "demo",
       "files": {
-        "file": "test-inputs/quick-demo-200bp/04_Multi_Allelic_reference_and_three_alternates.fasta"
+        "file": "inputs/examples/quick-demo-200bp/04_Multi_Allelic_reference_and_three_alternates.fasta"
       }
     },
     {
@@ -47,7 +47,7 @@
       "route": "/predict",
       "model": "demo",
       "files": {
-        "file": "test-inputs/quick-demo-200bp/06_Sequence_Prediction_three_records.fasta"
+        "file": "inputs/examples/quick-demo-200bp/06_Sequence_Prediction_three_records.fasta"
       }
     },
     {
@@ -56,7 +56,7 @@
       "route": "/qc",
       "model": "demo",
       "files": {
-        "file": "test-inputs/quick-demo-200bp/07_Sequence_QC_exact_short_and_unknown.fasta"
+        "file": "inputs/examples/quick-demo-200bp/07_Sequence_QC_exact_short_and_unknown.fasta"
       }
     },
     {
@@ -72,7 +72,7 @@
       "route": "/design",
       "model": "demo",
       "files": {
-        "file": "test-inputs/new-workflows/demo-200bp-seed.txt"
+        "file": "inputs/examples/new-workflows/demo-200bp-seed.txt"
       }
     },
     {
@@ -81,7 +81,7 @@
       "route": "/batch-variants",
       "model": "demo",
       "files": {
-        "file": "test-inputs/new-workflows/demo-200bp-variants.csv"
+        "file": "inputs/examples/new-workflows/demo-200bp-variants.csv"
       }
     },
     {
@@ -90,7 +90,7 @@
       "route": "/mutagenesis",
       "model": "demo",
       "files": {
-        "file": "test-inputs/new-workflows/demo-200bp-seed.txt"
+        "file": "inputs/examples/new-workflows/demo-200bp-seed.txt"
       }
     },
     {
@@ -99,7 +99,7 @@
       "route": "/attribution",
       "model": "demo",
       "files": {
-        "file": "test-inputs/new-workflows/demo-200bp-seed.txt"
+        "file": "inputs/examples/new-workflows/demo-200bp-seed.txt"
       }
     },
     {
@@ -108,7 +108,7 @@
       "route": "/motif-simulation",
       "model": "demo",
       "files": {
-        "sequence-file": "test-inputs/new-workflows/demo-200bp-seed.txt"
+        "sequence-file": "inputs/examples/new-workflows/demo-200bp-seed.txt"
       }
     },
     {
@@ -117,8 +117,8 @@
       "route": "/variants",
       "model": "human",
       "files": {
-        "reference-file": "test-inputs/trained-model-2114bp/01a_Predicted_Regulatory_Effects_reference.fasta",
-        "alternate-file": "test-inputs/trained-model-2114bp/01b_Predicted_Regulatory_Effects_alternate.fasta"
+        "reference-file": "inputs/examples/trained-model-2114bp/01a_Predicted_Regulatory_Effects_reference.fasta",
+        "alternate-file": "inputs/examples/trained-model-2114bp/01b_Predicted_Regulatory_Effects_alternate.fasta"
       }
     },
     {
@@ -127,7 +127,7 @@
       "route": "/allele-specific",
       "model": "human",
       "files": {
-        "file": "test-inputs/trained-model-2114bp/02_Allele_Specific_Regulation_two_haplotypes.fasta"
+        "file": "inputs/examples/trained-model-2114bp/02_Allele_Specific_Regulation_two_haplotypes.fasta"
       }
     },
     {
@@ -136,7 +136,7 @@
       "route": "/prioritize",
       "model": "human",
       "files": {
-        "file": "test-inputs/trained-model-2114bp/03_Variant_Prioritization_reference_and_two_SNVs.fasta"
+        "file": "inputs/examples/trained-model-2114bp/03_Variant_Prioritization_reference_and_two_SNVs.fasta"
       }
     },
     {
@@ -145,7 +145,7 @@
       "route": "/multi-allelic",
       "model": "human",
       "files": {
-        "file": "test-inputs/trained-model-2114bp/04_Multi_Allelic_reference_and_three_alternates.fasta"
+        "file": "inputs/examples/trained-model-2114bp/04_Multi_Allelic_reference_and_three_alternates.fasta"
       }
     },
     {
@@ -154,7 +154,7 @@
       "route": "/predict",
       "model": "human",
       "files": {
-        "file": "test-inputs/trained-model-2114bp/06_Sequence_Prediction_three_records.fasta"
+        "file": "inputs/examples/trained-model-2114bp/06_Sequence_Prediction_three_records.fasta"
       }
     },
     {
@@ -163,7 +163,7 @@
       "route": "/qc",
       "model": "human",
       "files": {
-        "file": "test-inputs/trained-model-2114bp/07_Sequence_QC_exact_short_and_unknown.fasta"
+        "file": "inputs/examples/trained-model-2114bp/07_Sequence_QC_exact_short_and_unknown.fasta"
       }
     },
     {
@@ -179,7 +179,7 @@
       "route": "/design",
       "model": "human",
       "files": {
-        "file": "test-inputs/new-workflows/trained-2114bp-seed.txt"
+        "file": "inputs/examples/new-workflows/trained-2114bp-seed.txt"
       }
     },
     {
@@ -188,7 +188,7 @@
       "route": "/batch-variants",
       "model": "human",
       "files": {
-        "file": "test-inputs/new-workflows/trained-2114bp-variants.csv"
+        "file": "inputs/examples/new-workflows/trained-2114bp-variants.csv"
       }
     },
     {
@@ -197,7 +197,7 @@
       "route": "/mutagenesis",
       "model": "human",
       "files": {
-        "file": "test-inputs/new-workflows/trained-2114bp-seed.txt"
+        "file": "inputs/examples/new-workflows/trained-2114bp-seed.txt"
       }
     },
     {
@@ -206,7 +206,7 @@
       "route": "/attribution",
       "model": "human",
       "files": {
-        "file": "test-inputs/new-workflows/trained-2114bp-seed.txt"
+        "file": "inputs/examples/new-workflows/trained-2114bp-seed.txt"
       }
     },
     {
@@ -215,7 +215,7 @@
       "route": "/motif-simulation",
       "model": "human",
       "files": {
-        "sequence-file": "test-inputs/new-workflows/trained-2114bp-seed.txt"
+        "sequence-file": "inputs/examples/new-workflows/trained-2114bp-seed.txt"
       }
     },
     {
@@ -225,7 +225,7 @@
       "model": "demo",
       "shuffle": true,
       "files": {
-        "file": "test-inputs/quick-demo-200bp/06_Sequence_Prediction_three_records.fasta"
+        "file": "inputs/examples/quick-demo-200bp/06_Sequence_Prediction_three_records.fasta"
       }
     },
     {
@@ -240,7 +240,7 @@
       "route": "/research/benchmark",
       "evaluation": "regression",
       "files": {
-        "file": "test-inputs/09a_Benchmark_Evaluation_regression.csv"
+        "file": "inputs/examples/09a_Benchmark_Evaluation_regression.csv"
       }
     },
     {
@@ -249,7 +249,7 @@
       "route": "/research/benchmark",
       "evaluation": "binary",
       "files": {
-        "file": "test-inputs/09b_Benchmark_Evaluation_binary_classification.csv"
+        "file": "inputs/examples/09b_Benchmark_Evaluation_binary_classification.csv"
       }
     },
     {
@@ -257,7 +257,7 @@
       "kind": "research",
       "route": "/research/tracks",
       "files": {
-        "file": "test-inputs/10_Track_Analysis_three_numeric_tracks.csv"
+        "file": "inputs/examples/10_Track_Analysis_three_numeric_tracks.csv"
       }
     },
     {
@@ -267,7 +267,7 @@
       "input_format": "fasta",
       "expected_records": 4,
       "files": {
-        "file": "test-inputs/new-workflows/dataset-overview.txt"
+        "file": "inputs/examples/new-workflows/dataset-overview.txt"
       }
     },
     {
@@ -277,16 +277,16 @@
       "input_format": "csv",
       "expected_records": 40,
       "files": {
-        "file": "test-inputs/new-workflows/training-gc-regression.csv"
+        "file": "inputs/examples/new-workflows/training-gc-regression.csv"
       }
     },
     {
       "id": "motifs",
       "kind": "motifs",
       "route": "/motifs",
-      "patterns": "test-inputs/website-suite/motif-patterns.txt",
+      "patterns": "inputs/examples/website-suite/motif-patterns.txt",
       "files": {
-        "file": "test-inputs/new-workflows/motif-regions.txt"
+        "file": "inputs/examples/new-workflows/motif-regions.txt"
       }
     },
     {
@@ -294,8 +294,8 @@
       "kind": "pwm",
       "route": "/pwm-scan",
       "files": {
-        "sequence-file": "test-inputs/new-workflows/pwm-regions.txt",
-        "matrix-file": "test-inputs/new-workflows/pwm-motifs.jaspar"
+        "sequence-file": "inputs/examples/new-workflows/pwm-regions.txt",
+        "matrix-file": "inputs/examples/new-workflows/pwm-motifs.jaspar"
       }
     },
     {
@@ -303,8 +303,8 @@
       "kind": "pwm",
       "route": "/pwm-scan",
       "files": {
-        "sequence-file": "test-inputs/new-workflows/pwm-regions.txt",
-        "matrix-file": "test-inputs/new-workflows/pwm-motifs.meme"
+        "sequence-file": "inputs/examples/new-workflows/pwm-regions.txt",
+        "matrix-file": "inputs/examples/new-workflows/pwm-motifs.meme"
       }
     },
     {
@@ -312,7 +312,7 @@
       "kind": "comparison",
       "route": "/model-comparison",
       "files": {
-        "sequence-file": "test-inputs/new-workflows/trained-2114bp-comparison-records.txt"
+        "sequence-file": "inputs/examples/new-workflows/trained-2114bp-comparison-records.txt"
       }
     },
     {
@@ -320,7 +320,7 @@
       "kind": "training",
       "route": "/training",
       "files": {
-        "file": "test-inputs/website-suite/training-200bp.csv"
+        "file": "inputs/examples/website-suite/training-200bp.csv"
       }
     },
     {
@@ -328,7 +328,7 @@
       "kind": "fine-tuning-local",
       "route": "/fine-tuning",
       "files": {
-        "file": "test-inputs/website-suite/training-200bp.csv"
+        "file": "inputs/examples/website-suite/training-200bp.csv"
       }
     },
     {
@@ -336,35 +336,35 @@
       "kind": "fine-tuning-human",
       "route": "/fine-tuning",
       "files": {
-        "file": "test-inputs/website-suite/fine-tuning-2114bp.csv"
+        "file": "inputs/examples/website-suite/fine-tuning-2114bp.csv"
       }
     },
     {
       "id": "accounts",
       "kind": "accounts",
       "route": "/account/register",
-      "scenario": "test-inputs/website-suite/account.json",
+      "scenario": "inputs/examples/website-suite/account.json",
       "files": {}
     },
     {
       "id": "model-zoo-cache",
       "kind": "model-zoo",
       "route": "/model-zoo",
-      "scenario": "test-inputs/website-suite/settings.json",
+      "scenario": "inputs/examples/website-suite/settings.json",
       "files": {}
     },
     {
       "id": "history-reports",
       "kind": "history",
       "route": "/experiments",
-      "scenario": "test-inputs/website-suite/settings.json",
+      "scenario": "inputs/examples/website-suite/settings.json",
       "files": {}
     },
     {
       "id": "mobile-navigation",
       "kind": "mobile",
       "route": "/",
-      "scenario": "test-inputs/website-suite/settings.json",
+      "scenario": "inputs/examples/website-suite/settings.json",
       "files": {}
     },
     {
@@ -372,10 +372,10 @@
       "kind": "negative",
       "route": "/predict",
       "files": {
-        "dna": "test-inputs/website-suite/invalid-dna.txt",
-        "csv": "test-inputs/website-suite/invalid-variant-columns.csv",
-        "pwm": "test-inputs/website-suite/invalid-matrix.jaspar",
-        "training": "test-inputs/website-suite/invalid-training-duplicates.csv"
+        "dna": "inputs/examples/website-suite/invalid-dna.txt",
+        "csv": "inputs/examples/website-suite/invalid-variant-columns.csv",
+        "pwm": "inputs/examples/website-suite/invalid-matrix.jaspar",
+        "training": "inputs/examples/website-suite/invalid-training-duplicates.csv"
       }
     }
   ],

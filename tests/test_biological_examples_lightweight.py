@@ -110,13 +110,13 @@ class BiologicalExampleTests(unittest.TestCase):
         self.check_exports(result)
 
     def test_actual_js_loaded_fields_submit_and_standard_example_stays_unchanged(self):
-        node=shutil.which('node') or '.test-tools/venv/lib/python3.14/site-packages/playwright/driver/node'
+        node=shutil.which('node') or ''
         if not Path(node).is_file():self.skipTest('Node unavailable; production JS controller unverified')
         # Standard's existing builder imports these names but must not resolve/load models.
         with patch.dict(sys.modules['studio_web'].__dict__,{'MODELS':{},'ZOO_MODELS':{},'resolve_model':lambda *_:self.fail('No model resolution for benchmark examples')}):
             standard=self.client.get('/api/examples/benchmark?kind=binary').json
         from example_views import ROOT
-        self.assertEqual(standard['fields']['text'],(ROOT/'test-inputs/09b_Benchmark_Evaluation_binary_classification.csv').read_text())
+        self.assertEqual(standard['fields']['text'],(ROOT/'inputs/examples/09b_Benchmark_Evaluation_binary_classification.csv').read_text())
         fixtures={'standard':standard,**{kind:self.example(kind) for kind in ('regression','binary')}}
         checked=subprocess.run([node,'tests/check_biological_examples.js'],input=json.dumps(fixtures),capture_output=True,text=True)
         self.assertEqual(checked.returncode,0,checked.stdout+checked.stderr)

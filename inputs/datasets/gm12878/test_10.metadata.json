@@ -2,7 +2,7 @@
   "assembly": "hg38",
   "strand": "reference forward",
   "coordinate_system": "BED: zero-based start, exclusive end",
-  "source_bed": "datasets/gm12878/intervals.bed",
+  "source_bed": "inputs/datasets/gm12878/intervals.bed",
   "source_bed_sha256": "09254abd2dab033de3cd3b5e02cd8c3a80d85409c66679c4a94cce2f075435d3",
   "offset": 0,
   "records": 10,

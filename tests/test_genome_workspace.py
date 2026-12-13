@@ -85,7 +85,7 @@ class GenomeWorkspaceTests(unittest.TestCase):
         with patch('core.models.load_model', side_effect=AssertionError('Preparation must not run inference')):
             response = self.preview(input_mode='manual', chrom='chrTest', start='4', end='16', strand='-')
             self.assertEqual(response.status_code, 200, response.json)
-            expected = extract_bed(IndexedFasta('tests/fixtures/genomic_synthetic.txt'), 'chrTest\t4\t16\tregion\t0\t-', None)
+            expected = extract_bed(IndexedFasta('inputs/references/synthetic/genomic_synthetic.txt'), 'chrTest\t4\t16\tregion\t0\t-', None)
             self.assertEqual(response.json['records'], expected)
             self.assertEqual(set(response.json['analysis_links']), {'motifs', 'pwm-scan', 'research/dataset', 'design', 'attribution', 'mutagenesis'})
             for destination in response.json['analysis_links'].values():
@@ -150,7 +150,7 @@ class GenomeWorkspaceTests(unittest.TestCase):
         self.assertIn('unavailable or deleted', missing.text)
 
     def test_workspace_javascript_tabs_state_and_syntax(self):
-        node = shutil.which('node') or '.test-tools/venv/lib/python3.14/site-packages/playwright/driver/node'
+        node = shutil.which('node') or ''
         if not Path(node).is_file(): self.skipTest('JavaScript runtime unavailable')
         for path in ('static/genome-workspace.js','static/genomic_input.js','static/my-genomes.js'):
             result = subprocess.run([node,'--check',path],capture_output=True,text=True)

@@ -108,7 +108,7 @@ class BatchVcfTests(unittest.TestCase):
             self.assertIn('100,000 bytes',response.text)
 
     def test_batch_javascript_switches_and_preserves_editor(self):
-        node=shutil.which('node') or '.test-tools/venv/lib/python3.14/site-packages/playwright/driver/node'
+        node=shutil.which('node') or ''
         if not Path(node).is_file(): self.skipTest('JavaScript runtime unavailable')
         result=subprocess.run([node,'tests/check_batch_input.js'],capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stderr)

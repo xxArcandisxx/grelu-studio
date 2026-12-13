@@ -62,7 +62,7 @@ class GenomicInterface(unittest.TestCase):
         self.assertEqual(self.render('genomic_variant_ids.html',result={}).strip(),'')
 
     def test_javascript_unit_execution_and_syntax(self):
-        node = shutil.which('node') or str(Path('.test-tools/venv/lib/python3.14/site-packages/playwright/driver/node'))
+        node = shutil.which('node') or ''
         if not Path(node).is_file(): self.skipTest('No JavaScript runtime installed')
         for path in ['static/coordinate-input.js','static/analysis.js','static/advanced.js','static/model-inputs.js','static/field-validation.js','static/studio.js','static/exploration.js']:
             result = subprocess.run([node,'--check',path],text=True,capture_output=True)

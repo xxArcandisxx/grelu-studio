@@ -72,7 +72,7 @@ class BiologicalWebTests(unittest.TestCase):
 
     def test_production_javascript_mode_file_and_source_controls(self):
         import shutil,subprocess
-        node=shutil.which('node') or '.test-tools/venv/lib/python3.14/site-packages/playwright/driver/node'
+        node=shutil.which('node') or ''
         if not Path(node).is_file():self.skipTest('JavaScript runtime unavailable')
         for args in ([node,'--check','static/biological-evaluation.js'],[node,'tests/check_biological_evaluation.js']):
             result=subprocess.run(args,capture_output=True,text=True)

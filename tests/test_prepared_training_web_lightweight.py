@@ -199,7 +199,7 @@ class PreparedTrainingWebTests(unittest.TestCase):
 
     def test_production_training_controller_and_syntax(self):
         import shutil,subprocess
-        node=shutil.which('node') or '.test-tools/venv/lib/python3.14/site-packages/playwright/driver/node'
+        node=shutil.which('node') or ''
         if not Path(node).is_file():self.skipTest('JavaScript runtime unavailable')
         for args in ([node,'--check','static/training-inputs.js'],[node,'--check','static/lab-job.js'],[node,'tests/check_training_inputs.js']):
             result=subprocess.run(args,capture_output=True,text=True)

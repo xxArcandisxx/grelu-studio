@@ -1,281 +1,198 @@
 # gReLU Studio
 
-> A local, browser-based workbench for regulatory DNA sequence analysis and small-scale model development.
+A local web application for regulatory DNA sequence analysis and small-scale model development, built with [gReLU](https://github.com/Genentech/gReLU), PyTorch, and Flask.
 
-**Phase 4:** Dataset Overview now includes Dataset Splitting & Leakage Detection. See [supported inputs, algorithms, exports and test results](PHASE4_DATASET_SPLITTING.md). The [prepared-training extension](PHASE4_TRAINING_INTEGRATION.md) connects saved splits to training while preserving held-out boundaries and requiring explicit FASTA labels.
+Prepare sequences, compare genetic variants, explore model predictions, and train small regression models through a browser interface. Saved experiments retain results, settings, and available model and input provenance for review and export.
 
-**Phase 5:** Benchmark Evaluation includes Biological Evaluation with saved prediction matching, regression/raw-score ranking metrics, bounded confidence intervals and reproducible reports. See [input contracts, provenance, tests and limitations](PHASE5_BIOLOGICAL_EVALUATION.md).
-
-**Temporary website availability:** Biological Evaluation is disabled by default through `ENABLE_BIOLOGICAL_EVALUATION = False` in [feature_flags.py](feature_flags.py). `/research/benchmark` displays Standard Benchmark Evaluation directly; the mode selector, biological inputs and biological examples are omitted. Biological submissions, prediction-source APIs, held-out prediction requests, biological CSV exports and saved biological experiment detail/JSON/report/replay access return 404. Biological records are excluded from history searches, counts, pagination and workflow choices; their stored data is retained. Rename/delete/name-prompt requests for those records also return 404. Standard Benchmark and other workflows remain available.
-
-To restore the existing workflow, set that constant to `True` and restart the application. An explicit Flask configuration value `app.config['ENABLE_BIOLOGICAL_EVALUATION'] = True` can also enable it; configuration overrides the module default. No database migration or feature rewrite is needed. The backend, JavaScript, templates, fixtures, tests and Phase 5 documentation remain in place.
-
-Feature-gate verification uses temporary databases and Flask test clients, with no browser, model inference or training. The selected lightweight regression run passed **138 tests, with 0 failures/errors and 0 skipped**, including both flag states, unchanged saved rows, biological access rejection, Standard Benchmark regression/binary examples, metrics and exports, history, dataset splitting and prepared training. Model-library imports were forbidden and neither `torch` nor `grelu` was loaded.
-
-gReLU Studio brings selected gReLU and PyTorch workflows into one Flask application. It helps users prepare and validate DNA sequences, run supported models, compare variants, inspect model explanations, explore motifs, train small models, and export reproducible results.
-
-This repository contains a **college-project prototype**. It is intended for learning, demonstrations, and bounded exploratory analysis—not as a replacement for the gReLU package, a genome-scale production platform, or a clinically validated system.
+The built-in model has untrained weights and is intended for demonstrating the application. Use a compatible pretrained checkpoint for analyses that require learned regulatory signals.
 
 ## Contents
 
 - [Features](#features)
-- [Architecture](#architecture)
-- [Requirements](#requirements)
-- [Quick start](#quick-start)
+- [Getting started](#getting-started)
 - [Using the application](#using-the-application)
-- [Models and data](#models-and-data)
-- [Repository structure](#repository-structure)
-- [Testing](#testing)
+- [Models and configuration](#models-and-configuration)
+- [Inputs and local storage](#inputs-and-local-storage)
+- [Project structure](#project-structure)
 - [Limitations](#limitations)
-- [Roadmap](#roadmap)
-- [Documentation](#documentation)
-- [References](#references)
+- [Contributing](#contributing)
+- [License and acknowledgements](#license-and-acknowledgements)
 
 ## Features
 
-### Sequence analysis
+| Area | Capabilities |
+| --- | --- |
+| Sequence analysis | Prediction, sequence quality checks, and model inspection |
+| Variant analysis | Reference/alternate comparisons, allele-specific analysis, multi-allelic comparisons, and variant prioritization |
+| Model interpretation | Gradient × input attribution, saturation mutagenesis, and bounded sequence design |
+| Motifs | Exact matching on both strands, exploratory k-mer enrichment, JASPAR/MEME PWM scanning, and motif simulation |
+| Genomic inputs | FASTA and labeled CSV inputs, supported BED/VCF workflows, reference genome uploads, and coordinate-based sequence extraction |
+| Dataset preparation | Dataset summaries, prepared train/validation/test splits, and exact-sequence, reverse-complement, and compatible genomic-overlap checks |
+| Model development | Small regression training, bounded fine-tuning, local model registration, and background job progress |
+| Evaluation and exports | Regression/classification metrics, model comparison, experiment history, CSV/JSON/FASTA exports, checkpoints, and HTML reports where supported |
 
-- Sequence prediction and model inspection
-- Reference/alternate variant effects
-- Allele-specific and multi-allelic comparisons
-- Variant prioritization
-- Sequence quality control (length, GC content, and unknown bases)
-- Saturation mutagenesis and local in-silico mutagenesis
-- Gradient × input attribution
-- Bounded greedy sequence design
+Biological Evaluation is disabled by default. Standard Benchmark Evaluation remains available; the optional workflow is controlled in [feature_flags.py](feature_flags.py).
 
-### Motifs and numerical utilities
+## Getting started
 
-- Exact motif matching on both strands
-- Exploratory k-mer enrichment
-- JASPAR/MEME-style PWM scanning
-- Motif replacement and simulation
-- Dataset summaries and regression/classification metrics
-- Model comparison and shuffled-input controls
+### Requirements
 
-### Model development and reproducibility
+- Linux or WSL, matching the current development environment.
+- Python 3.14, matching the repository's package metadata.
+- PyTorch, gReLU, Flask, and their supporting dependencies in a local `.venv`.
+- A compatible checkpoint for pretrained-model workflows. The built-in demonstration model needs no downloaded weights.
 
-- Small regression training and bounded fine-tuning
-- Local model registration and inspection
-- Background jobs with progress tracking
-- SQLite experiment history
-- JSON/CSV/FASTA/checkpoint exports and standalone HTML reports
-- Bundled examples for demo and pretrained-model workflows
+Memory and compute requirements depend on the model, sequence length, and workflow. The web application places limits on local workloads.
 
-## Architecture
+### Set up the environment
 
-```text
-Browser (HTML/Jinja/JavaScript)
-            |
-         Flask routes
-            |
-  validation + workflow handlers
-       /              \
-Numerical utilities   Model adapter
-                         |
-                 gReLU / PyTorch
-                         |
-              results, reports, exports
+From the repository root:
+
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
 ```
 
-| Layer | Technology | Responsibility |
-|---|---|---|
-| Web UI | Flask, Jinja, HTML, CSS, vanilla JavaScript | Forms, navigation, feedback, plots, downloads |
-| Model execution | gReLU and PyTorch | Checkpoint loading, inference, gradients, optimization |
-| Numerical processing | Python and NumPy | Encoding, statistics, ranking, motif/PWM calculations |
-| Persistence | SQLite and local files | Accounts, experiments, jobs, checkpoints, reports |
-| Distribution | Hugging Face Hub | Revision-pinned model downloads and cache discovery |
+Install a compatible PyTorch build for your machine, then gReLU and the web application's supporting packages:
 
-## Requirements
+```bash
+python -m pip install grelu flask numpy pandas matplotlib huggingface-hub requests pillow
+```
 
-- Linux or WSL is the tested environment.
-- Python **3.14** is used by the current environment.
-- A local virtual environment with project dependencies installed.
-- Optional: a cached `Genentech/GM12878_dnase-model` checkpoint for pretrained demonstrations.
-- Optional: Chromium/Playwright for browser acceptance checks.
+[requirements-lock.txt](requirements-lock.txt) records the development environment. It includes a machine-specific editable-install path and accelerator-specific packages, so it needs adjustment before use on another machine. A fresh installation using the commands above has not been verified across platforms. The package metadata currently has no runtime dependency list; installing this repository alone does not install the application's dependencies.
 
-`requirements-lock.txt` is an environment snapshot, not a portable minimal lockfile. It contains hardware- and checkout-specific entries; review it before using it on another machine.
-
-## Quick start
-
-If the repository's existing environment is available:
+### Start the application
 
 ```bash
 bash run_studio.sh
 ```
 
-Then open <http://127.0.0.1:5000/>. To use another local port:
+Open **http://127.0.0.1:5000/**. To select another port:
 
 ```bash
 PORT=5008 bash run_studio.sh
 ```
 
-Open <http://127.0.0.1:5008/>.
-
-### Creating an environment
-
-For a comparable Python 3.14 environment:
-
-```bash
-python3.14 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-```
-
-Install dependencies appropriate for the target operating system and CPU/GPU from the [official PyTorch selector](https://pytorch.org/get-started/locally/), then install the compatible gReLU and project dependencies. Fresh-machine portability is not yet exhaustively verified.
-
-### Optional pretrained-model configuration
-
-The launcher can use the pinned local checkpoint discovered in the cache. It does not download weights during startup. A trusted checkpoint can also be configured explicitly:
-
-```bash
-GRELU_HUMAN_CHECKPOINT=/absolute/path/to/model.ckpt \
-GRELU_HUMAN_INPUT_LENGTH=2114 \
-GRELU_HUMAN_MODEL_ID='Genentech GM12878 DNase' \
-PORT=5008 bash run_studio.sh
-```
-
-Other useful settings include `GRELU_SECRET_KEY`, `GRELU_TRAIN_BATCH_SIZE`, `GRELU_DISPLAY_TIMEZONE`, and `GRELU_HTTPS`. See [run_studio.sh](/home/akshadha/Desktop/GRELU-Studio/run_studio.sh) and the application configuration for the complete list.
+The launcher binds to the local machine. It looks for a pinned GM12878 checkpoint already present in the Hugging Face cache and does not download model weights during startup.
 
 ## Using the application
 
-1. Start the server and open its local URL.
-2. Select a model or load a bundled example.
-3. Check the displayed input length and task requirements.
-4. Run a workflow such as **Sequence Prediction**, **Predicted Regulatory Effects**, **Sequence QC**, or **Motifs**.
-5. Review tables, plots, diagnostics, and model identity.
-6. Save the completed experiment and export JSON/CSV/FASTA or an HTML report when needed.
+1. Open a workflow and select an available model.
+2. Load an example or supply your own sequences, labels, or supported genomic inputs.
+3. Check the displayed input length, target, and validation messages.
+4. Run the analysis and review its results, warnings, and model identity.
+5. Open the saved experiment to download supported data exports or an HTML report.
 
-For a short demonstration, use the 200-base demo model first, then repeat a prediction or variant comparison with the 2,114-base GM12878 model if its checkpoint is installed. The demo model starts with random weights; its outputs demonstrate software execution and are not biological predictions.
+Start with a bundled 200-base example to explore the interface. The demonstration model's scores illustrate the software workflow and do not establish biological activity.
 
-### Example inputs
+For training, use either a single labeled dataset or explicitly prepared training and validation subsets, with an optional held-out test subset. Prepared inputs are checked for supported leakage relationships before submission. Held-out test records are excluded from training and validation and are not evaluated by the trainer.
 
-The [inputs/examples README](/home/akshadha/Desktop/GRELU-Studio/inputs/examples/README.md) describes the supplied examples and expected behavior.
-
-- `inputs/examples/quick-demo-200bp/` contains synthetic inputs for the demo CNN.
-- `inputs/examples/trained-model-2114bp/` contains inputs matching the pretrained model window.
-- `inputs/examples/new-workflows/` contains additional motif, training, and research fixtures.
-
-Passing format checks does not establish biological validity.
-
-### Lower-level CLI
-
-The lower-level router supports selected workflows such as `info`, `zoo`, `predict`, `vep`, `design`, `scan`, and `attribution`:
+A lower-level CLI is also available for selected workflows:
 
 ```bash
 .venv/bin/python engine.py --workflow predict --params path/to/params.json
 ```
 
-The web application launched by `run_studio.sh` is the primary entry point; CLI parameter schemas vary by workflow.
+Replace the parameter path with your own JSON file. Accepted parameters depend on the workflow; see [engine.py](engine.py) and [workflows/](workflows/).
 
-## Models and data
+## Models and configuration
 
 ### Built-in demonstration model
 
-The default model is a compact PyTorch CNN that accepts 200 bases encoded as four DNA channels. Its initial weights are deterministic but untrained. A small training workflow can optimize a one-target version against a supplied CSV, demonstrating the pipeline rather than biological model quality.
+The default compact CNN accepts a 200-base window and starts with deterministic, untrained weights. It supports interface exploration and bounded training experiments; it is not a pretrained biological model.
 
-### GM12878 DNase model
+### Pretrained models
 
-The supported pretrained example is `Genentech/GM12878_dnase-model`. It uses 2,114-base hg38 sequence windows and predicts a DNase-related target over the central region. The application uses a revision-pinned cache entry and records model identity where possible. Refer to the [official model card](https://huggingface.co/Genentech/GM12878_dnase-model) for the publisher's architecture, training data, and benchmark context.
+Model Zoo provides a fixed catalog of published models. A catalog entry must be installed and compatible with the selected workflow before use. Input lengths are checked against the model's verified contract.
 
-Published benchmark results belong to the original model and dataset. Running this project on synthetic fixtures verifies integration, not biological accuracy.
+To configure a trusted local checkpoint explicitly:
 
-The [GM12878 dataset guide](/home/akshadha/Desktop/GRELU-Studio/inputs/datasets/gm12878/README.md) documents the ten-sequence hg38 execution fixture. The separate [biological benchmark guide](/home/akshadha/Desktop/GRELU-Studio/inputs/datasets/gm12878/biological/README.md) documents measured ENCODE DNase and dsQTL evaluation.
+```bash
+GRELU_HUMAN_CHECKPOINT=/absolute/path/to/model.ckpt \
+GRELU_HUMAN_INPUT_LENGTH=2114 \
+GRELU_HUMAN_MODEL_ID='Genentech GM12878 DNase' \
+bash run_studio.sh
+```
 
-## Repository structure
+This example is for a compatible 2,114-base GM12878 checkpoint. Use settings appropriate to the actual checkpoint. Publisher-provided model results do not establish the accuracy of a new analysis or dataset.
+
+### Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `PORT` | Local server port; defaults to `5000` in the launcher |
+| `GRELU_HUMAN_CHECKPOINT` | Path to a trusted local pretrained checkpoint |
+| `GRELU_HUMAN_INPUT_LENGTH` | Declared checkpoint input length, subject to model checks |
+| `GRELU_HUMAN_MODEL_ID` | Displayed identity of the configured checkpoint |
+| `GRELU_SECRET_KEY` | Flask session secret |
+| `GRELU_TRAIN_BATCH_SIZE` | Training batch size; defaults to `8` |
+| `GRELU_DISPLAY_TIMEZONE` | Display timezone; defaults to `Asia/Kolkata` |
+| `GRELU_GENOMIC_REFERENCES` | JSON configuration for installed reference genomes |
+| `GRELU_GENOME_STORAGE_ROOT` | Optional location for uploaded reference genomes |
+| `GRELU_HTTPS` | Set to `1` to require secure session cookies when serving over HTTPS |
+
+See [run_studio.sh](run_studio.sh), [studio_web.py](studio_web.py), and [genome_store.py](genome_store.py) for implementation details and additional limits.
+
+## Inputs and local storage
+
+| Location | Contents |
+| --- | --- |
+| `inputs/examples/` | Bundled examples for sequence, motif, training, and evaluation workflows |
+| `inputs/datasets/` | Dataset fixtures and locally prepared evaluation inputs |
+| `inputs/references/` | The bundled synthetic reference and locally installed reference genomes |
+| `instance/` | Local account databases, saved experiments, uploaded genomes, and training jobs |
+| `runs/` | Outputs from CLI workflows when configured |
+
+Large reference genomes, downloaded checkpoints, and private application state are excluded from version control. A fresh clone does not include all locally installed assets. Upload a reference through My Genomes or configure an installed reference for genomic workflows that need one.
+
+Input format and length checks establish compatibility with the application, not biological validity. Keep private sequences, credentials, and account databases out of shared commits.
+
+## Project structure
 
 ```text
-GRELU-Studio/
-├── studio_web.py              # Flask application and startup configuration
-├── workbench.py               # Prediction, QC, and core workspace routes
-├── variant_views.py           # Variant comparison presentation
-├── advanced_views.py          # Design, batch, mutagenesis, attribution
-├── exploration_views.py       # PWM, simulation, and model comparison
-├── research_views.py          # Dataset overview and benchmark utilities
-├── lab_views.py               # Training, fine-tuning, motifs, jobs, model zoo
-├── core/                      # Models, sequences, statistics, PWM, I/O
-├── workflows/                 # Reusable computational handlers
-├── templates/                 # Jinja templates
-├── static/                    # CSS, JavaScript, and examples
-├── tests/                     # Unit, integration, and optional browser checks
-├── scripts/                   # Benchmark and audit helpers
-├── inputs/
-│   ├── datasets/              # GM12878 samples and evaluation inputs
-│   ├── examples/              # Synthetic examples and acceptance fixtures
-│   └── references/            # Local genomes and synthetic reference
-├── Testing/                   # Phase-based verification evidence
-├── Md_files/                  # Supporting project guides and inventories
-├── run_studio.sh              # Local launcher
-├── engine.py                  # Lower-level workflow CLI
-├── pyproject.toml             # Packaging metadata
-└── README.md                  # Project overview and usage guide
+.
+├── studio_web.py          # Flask application and model configuration
+├── core/                  # Input validation, models, statistics, and analysis
+├── workflows/             # Computational workflow handlers
+├── templates/             # Browser interface templates
+├── static/                # Styles, JavaScript, and bundled genome example
+├── inputs/                # Examples, datasets, and reference genomes
+├── scripts/               # Supporting dataset and benchmark utilities
+├── engine.py              # CLI workflow router
+├── run_studio.sh           # Local web launcher
+├── requirements-lock.txt  # Development environment snapshot
+└── pyproject.toml         # Python package metadata
 ```
 
-For implementation-specific guidance, start with [the feature inventory](/home/akshadha/Desktop/GRELU-Studio/Md_files/CODEBASE_FEATURE_INVENTORY.md) and [the demo guide](/home/akshadha/Desktop/GRELU-Studio/Md_files/DEMO_GUIDE.md).
-
-## Testing
-
-Run the lightweight example-loading checks:
-
-```bash
-OMP_NUM_THREADS=1 .venv/bin/python -m unittest discover -s tests -p test_example_loading.py -v
-```
-
-Run the broader regression suite when sufficient memory is available:
-
-```bash
-OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-.venv/bin/python -m unittest discover -s tests -v
-```
-
-Optional cached-checkpoint check:
-
-```bash
-.venv/bin/python tests/smoke_trained.py --fine-tuning
-```
-
-Phase-based verification evidence is under [Testing/testing-phase-2/input-output/](/home/akshadha/Desktop/GRELU-Studio/Testing/testing-phase-2/input-output/). Historical evidence is partial and should not be presented as complete certification of every page, model, device, or browser size.
+Route modules such as `workbench.py`, `lab_views.py`, and `genomic_views.py` connect browser forms to validation, computation, local storage, and exports.
 
 ## Limitations
 
-- Workloads are deliberately bounded for local CPU execution.
-- The default CNN is untrained; pretrained outputs depend on the selected checkpoint and its training context.
-- Synthetic fixtures demonstrate software behavior, not biological accuracy.
-- Variant effects, gradients, mutagenesis, and designed sequences are model-dependent signals, not causal or clinical conclusions.
-- The application does not provide genome-wide VCF processing, comprehensive indel handling, or arbitrary checkpoint uploads.
-- Background jobs use local worker threads; active work is not durably resumed after a restart.
-- Model Zoo entries are a fixed catalogue, and broad architecture compatibility is not guaranteed.
-- Full mobile, production deployment, email delivery, security hardening, and cross-machine dependency reproducibility remain incomplete.
+- Predictions, variant effects, attribution scores, and designed sequences depend on the selected model and its training context. They are not causal or clinical conclusions.
+- Training and fine-tuning are bounded local workflows. The trainer does not report independent held-out test performance.
+- Leakage checks cover exact sequences, reverse complements, and compatible supplied genomic intervals. Approximate similarity and biological relationships absent from the metadata remain unassessed.
+- Supported BED/VCF workflows do not provide unrestricted genome-wide variant processing or comprehensive indel handling.
+- Catalog availability does not guarantee that every architecture supports every workflow.
+- Background work uses local worker threads and does not resume durably after a server restart.
+- The included launcher uses Flask's development server. Public deployment requires a separate deployment and security setup.
+- Dependency portability and comprehensive browser/device coverage remain incomplete.
 
-Do not commit private sequences, passwords, account databases, session keys, or downloaded model assets unless their licensing and handling requirements are understood.
+## Contributing
 
-## Roadmap
+Use [GitHub Issues](https://github.com/xxArcandisxx/grelu-studio/issues) to report problems or discuss changes. For a reproducible report, include the workflow, model identity, input format and length, expected behavior, and relevant error output. Use a small synthetic example instead of private sequence data or credentials.
 
-1. Provide a smaller, portable dependency specification and complete fresh-machine setup checks.
-2. Finish the remaining browser acceptance scenarios and improve mobile coverage.
-3. Add reproducible biological benchmarks with chromosome-aware splits and baselines.
-4. Introduce durable workers, cancellation, resumable jobs, and explicit device selection.
-5. Expand genome-aware inputs, model compatibility reporting, and portable checkpoints.
-6. Add stronger interpretation and motif-discovery methods with numerical sanity checks.
+Keep proposed changes focused and describe how you verified the affected behavior.
 
-## Documentation
+## License and acknowledgements
 
-- [Demo guide](/home/akshadha/Desktop/GRELU-Studio/Md_files/DEMO_GUIDE.md) — presentation walkthrough and interpretation notes.
-- [Feature inventory](/home/akshadha/Desktop/GRELU-Studio/Md_files/CODEBASE_FEATURE_INVENTORY.md) — implemented routes and capabilities.
-- [Existing test coverage](/home/akshadha/Desktop/GRELU-Studio/Md_files/EXISTING_TEST_COVERAGE.md) — current evidence and verification limits.
-- [Manual browser test plan](/home/akshadha/Desktop/GRELU-Studio/Md_files/MANUAL_BROWSER_TEST_PLAN.md) — planned UI checks.
-- [Training status](/home/akshadha/Desktop/GRELU-Studio/Md_files/TRAINING_FINETUNING_STATUS.md) — training and fine-tuning behavior.
-- [Testing phase overview](/home/akshadha/Desktop/GRELU-Studio/Testing/testing-phase-2/input-output/README.md) — gate reports and evidence.
+No project license file is currently included in this repository. Third-party code, models, and datasets retain their respective licenses and usage terms.
 
-## References
+Built on the work of the gReLU and PyTorch communities:
 
-- [gReLU documentation](https://genentech.github.io/gReLU/)
-- [gReLU repository](https://github.com/Genentech/gReLU)
-- [GM12878 checkpoint model card](https://huggingface.co/Genentech/GM12878_dnase-model)
-- [gReLU Model Zoo](https://huggingface.co/collections/Genentech/grelu-model-zoo)
+- [gReLU repository](https://github.com/Genentech/gReLU) and [documentation](https://genentech.github.io/gReLU/)
+- [GM12878 DNase model card](https://huggingface.co/Genentech/GM12878_dnase-model)
 - [PyTorch documentation](https://pytorch.org/docs/stable/)
 - [Flask documentation](https://flask.palletsprojects.com/)
 - [Hugging Face Hub documentation](https://huggingface.co/docs/huggingface_hub/)
-- [JASPAR documentation](https://jaspar.elixir.no/docs/)
-- [MEME motif format](https://meme-suite.org/meme/doc/meme-format.html)
-
-Check upstream licenses before redistributing third-party code, checkpoints, datasets, or generated artifacts. Add project authorship, institutional details, and required acknowledgements before submission or publication.
+- [JASPAR](https://jaspar.elixir.no/) and [MEME motif format](https://meme-suite.org/meme/doc/meme-format.html)
